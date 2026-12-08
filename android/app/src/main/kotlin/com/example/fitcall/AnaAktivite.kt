@@ -1,8 +1,10 @@
 package com.ceri.fitcall
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,12 +18,33 @@ import io.flutter.plugin.common.MethodChannel
 
 // FlutterFragmentActivity: enableEdgeToEdge() ComponentActivity ister,
 // düz FlutterActivity'de yok.
-class MainActivity : FlutterFragmentActivity() {
+//
+// Ana ekran girişi bu aktivitede değil, manifest'teki activity-alias'larda
+// (özel gün ikonları). Varsayılan alias eski adı (.MainActivity) taşır:
+// güncellemede launcher bileşeni değişmez, ana ekran kısayolları korunur.
+class AnaAktivite : FlutterFragmentActivity() {
 
     companion object {
         private const val PARLAKLIK_KANALI = "fitcall/ekran_parlaklik"
         private const val INDIRME_KANALI = "fitcall/indirme"
+        private const val IKON_KANALI = "fitcall/uygulama_ikonu"
+
+        /**
+         * Dart'taki UygulamaIkonu.yerelAd → activity-alias adı ve manifest'teki
+         * varsayılan etkinlik durumu. Yalnız normal ikon varsayılan olarak açık.
+         */
+        private val IKON_ALIASLARI: Map<String?, Pair<String, Boolean>> = mapOf(
+            null to ("MainActivity" to true),
+            "Yilbasi" to ("IkonYilbasi" to false),
+            "Bayram" to ("IkonBayram" to false),
+            "Anma" to ("IkonAnma" to false),
+            "DogumGunu" to ("IkonDogumGunu" to false),
+        )
     }
+
+    /** Flutter'ın istediği ikon; uygulama arka plana geçince uygulanır. */
+    private var bekleyenIkon: String? = null
+    private var ikonBekliyor = false
 
     /**
      * Play Console "uçtan uca ekran" önerisi: Android 15+ zaten uçtan uca;
@@ -33,8 +56,37 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    /**
+     * Launcher bileşenini değiştirmek açık ekranda uygulamayı kapatabiliyor;
+     * bu yüzden değişim kullanıcı uygulamadan çıkınca yapılır.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (ikonBekliyor) {
+            ikonBekliyor = false
+            ikonuUygula(bekleyenIkon)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, IKON_KANALI)
+            .setMethodCallHandler { cagri, sonuc ->
+                when (cagri.method) {
+                    "ayarla" -> {
+                        val ad = cagri.argument<String>("ad")
+                        if (IKON_ALIASLARI.containsKey(ad)) {
+                            bekleyenIkon = ad
+                            ikonBekliyor = true
+                            sonuc.success(true)
+                        } else {
+                            sonuc.success(false)
+                        }
+                    }
+                    else -> sonuc.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PARLAKLIK_KANALI)
             .setMethodCallHandler { cagri, sonuc ->
@@ -118,6 +170,46 @@ class MainActivity : FlutterFragmentActivity() {
             false
         } catch (e: Exception) {
             false
+        }
+    }
+
+    /**
+     * İstenen alias'ı açar, diğerlerini kapatır; zaten öyleyse dokunmaz.
+     * Önce yenisi açılır ki ana ekran girişi hiç kalmasın diye bir an olmasın.
+     * Geliştirme derlemelerinde alias'lar yok (src/debug manifest'i siler):
+     * bileşen bulunamaz, hata yutulur, ikon değişmez.
+     */
+    private fun ikonuUygula(ad: String?) {
+        val hedef = IKON_ALIASLARI[ad] ?: return
+        val paket = AnaAktivite::class.java.name.substringBeforeLast('.')
+        val pm = packageManager
+        try {
+            fun bilesen(alias: String) = ComponentName(this, "$paket.$alias")
+            fun acikMi(alias: String, varsayilan: Boolean) =
+                when (pm.getComponentEnabledSetting(bilesen(alias))) {
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                    PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> varsayilan
+                    else -> false
+                }
+
+            if (!acikMi(hedef.first, hedef.second)) {
+                pm.setComponentEnabledSetting(
+                    bilesen(hedef.first),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+            for ((alias, varsayilan) in IKON_ALIASLARI.values) {
+                if (alias != hedef.first && acikMi(alias, varsayilan)) {
+                    pm.setComponentEnabledSetting(
+                        bilesen(alias),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP,
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // Bileşen yok (debug derlemesi) ya da launcher reddetti: ikon kalır.
         }
     }
 

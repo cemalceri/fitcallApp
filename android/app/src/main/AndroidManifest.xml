@@ -33,7 +33,7 @@
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name=".AnaAktivite"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/LaunchTheme"
@@ -48,11 +48,76 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Bu giriş yalnız geliştirme içindir: release'te silinir
+                 (src/release/AndroidManifest.xml), ana ekran girişi aşağıdaki
+                 activity-alias'lara kalır. `flutter run` girişi gerçek bir
+                 <activity>'de arar, activity-alias'ı okumaz. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Uygulama ikonu (bkz. lib/services/core/uygulama_ikonu.dart): aynı
+             anda yalnız biri açık; AnaAktivite uygulama arka plana geçince
+             değiştirir. Varsayılanın adı eski aktivite adı (.MainActivity):
+             güncellemede launcher bileşeni değişmez, ana ekran kısayolu
+             kaybolmaz. Geliştirme derlemelerinde (src/debug, src/profile)
+             alias'lar silinir: tek giriş aktivitenin kendisi, ikon değişmez. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".AnaAktivite"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonYilbasi"
+            android:targetActivity=".AnaAktivite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_yilbasi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonBayram"
+            android:targetActivity=".AnaAktivite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_bayram">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonAnma"
+            android:targetActivity=".AnaAktivite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_anma">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonDogumGunu"
+            android:targetActivity=".AnaAktivite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dogum_gunu">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

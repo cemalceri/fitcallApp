@@ -2,7 +2,7 @@
 //
 // Dosyayı telefonun "İndirilenler" klasörüne kaydeder (yönetici dekont PDF'i).
 //
-// Native taraf MainActivity.kt'de: Android 10+ MediaStore ile izin istemeden
+// Native taraf AnaAktivite.kt'de: Android 10+ MediaStore ile izin istemeden
 // yazar. iOS'ta ve Android 9 ve altında "İndirilenler"e izinsiz yazılamaz;
 // çağrı null döner, sayfa paylaşım menüsüne düşer (iOS'ta "Dosyalar'a Kaydet"
 // oradadır). Her çağrı hataya karşı korumalıdır, istisna fırlatmaz.

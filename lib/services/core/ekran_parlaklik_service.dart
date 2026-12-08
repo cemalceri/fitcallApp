@@ -3,7 +3,7 @@
 // QR kodun kapıdaki okuyucu tarafından okunabilmesi için ekranı geçici olarak
 // en parlak seviyeye alır, sayfadan çıkılınca eski haline döndürür.
 //
-// Native taraf (MainActivity.kt / AppDelegate.swift) bilerek izin gerektirmeyen
+// Native taraf (AnaAktivite.kt / AppDelegate.swift) bilerek izin gerektirmeyen
 // API'leri kullanır:
 //   Android — yalnızca uygulama penceresinin parlaklığı (WRITE_SETTINGS gerekmez)
 //   iOS     — UIScreen.main.brightness (ayrı bir izin yok)

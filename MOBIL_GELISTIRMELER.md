@@ -30,6 +30,14 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ## 🔴 Açık işler
 
+### İşletme logosu + özel gün ikonu (2026-12-08; commit'li, push/deploy yok)
+- Backend deploy (`isletme_logo`) ile mobil sürüm arasında sıra yok: eski mobil alanı yok sayar,
+  yeni mobil alan gelmezse eski simgeyi gösterir. Prod'da her işletmenin `logo_adi`'sı `static/images`'ta olmalı.
+- iOS (Swift kanalı + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`) yerelde derlenemedi: ilk Codemagic
+  derlemesinde kontrol, telefonda tarih değiştirip ikon ve sistem uyarısına bak.
+- Android geçişi yalnız release'te: release APK'da tarihi 29 Ekim'e alıp dene; ana ekran kısayolu kalıyor mu.
+- Geçici ikonlar `tool/ozel_gun_ikonlari.py`'dan; tasarımcının çizimleri gelince aynı adlarla değiştir.
+
 ### 3.16.0 yayın sonrası
 - Mağazada canlı görülünce admin'de 3.16.0 sürüm notunun `yayinda`'sı ve konfig (kullanıcı).
 - Telefonda göz kontrolü: yönetici ekranları; PDF dekont indirme gerçek cihazda denenmedi.

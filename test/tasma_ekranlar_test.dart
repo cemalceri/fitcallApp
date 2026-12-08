@@ -69,6 +69,9 @@ import 'package:fitcall/screens/1_common/1_notification/widgets/plan_disi_bildir
 import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
 import 'package:fitcall/screens/3_antrenor/takvim/widgets/lesson_approval_dialog.dart';
 import 'package:fitcall/screens/1_common/widgets/liste_satiri.dart';
+import 'package:fitcall/screens/1_common/widgets/yan_menu.dart';
+import 'package:fitcall/screens/1_common/widgets/isletme_logosu.dart';
+import 'package:fitcall/services/core/aktif_isletme.dart';
 import 'package:fitcall/models/4_auth/kayit_secenekleri_model.dart';
 import 'package:fitcall/screens/1_common/widgets/parlaklik_ipucu.dart';
 import 'package:fitcall/screens/1_common/widgets/qr_kod_gorseli.dart';
@@ -1073,6 +1076,36 @@ void main() {
   /* ======================= BAŞLIK BANDI PARÇALARI ======================= */
 
   group('Başlık bandı parçaları', () {
+    // Sol menü başlığı: işletme logosu (yoksa raket) + kullanıcı adı +
+    // işletme adı (yoksa alt başlık). Uzun adlar tek satırda kısalır.
+    tasmaTesti(
+      'YanMenuBasligi (uzun işletme adı)',
+      () => const Material(
+        child: YanMenuBasligi(
+          ad: 'Mehmet Yılmazoğulları Karaosmanoğlu',
+          altBaslik: 'Menü',
+          isletme: IsletmeMarkasi(
+              ad: 'Binay Tenis Akademi Datça Şubesi ve Pilates Stüdyosu'),
+        ),
+      ),
+    );
+    tasmaTesti(
+      'YanMenuBasligi (işletmesiz)',
+      () => const Material(
+        child: YanMenuBasligi(ad: 'Ayşe Yılmaz', altBaslik: 'Ön büro menüsü'),
+      ),
+    );
+    tasmaTesti(
+      'IsletmeLogosu (logo yok → yedek simge)',
+      () => const Center(
+        child: IsletmeLogosu(
+          yol: null,
+          yukseklik: 16,
+          enFazlaGenislik: 48,
+          yedek: Icon(Icons.storefront_outlined, size: 13),
+        ),
+      ),
+    );
     tasmaTesti(
       'BaslikBandi + ikon butonları',
       () => BaslikBandi(

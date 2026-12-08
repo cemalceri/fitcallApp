@@ -3,8 +3,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:fitcall/models/4_auth/user_model.dart';
 import 'package:fitcall/models/dtos/kullanici_profilleri_result_dto.dart';
+import 'package:fitcall/services/core/aktif_isletme.dart';
 import 'package:fitcall/services/core/fcm_service.dart';
 import 'package:fitcall/services/core/storage_service.dart';
+import 'package:fitcall/services/core/uygulama_ikonu.dart';
 import 'package:fitcall/services/notification/app_badge_service.dart';
 import 'package:fitcall/services/notification/notification_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,6 +76,10 @@ class AuthService {
     } catch (_) {
       // Önbellek yazılamazsa giriş akışı bozulmasın
     }
+    // Liste logo ve doğum tarihlerini taşır: menü başlığı ve özel gün ikonu
+    // (hesaba bağlı herhangi bir üyenin doğum günü) tazelenir.
+    await AktifIsletme.yukle();
+    unawaited(UygulamaIkonuServisi.guncelle());
   }
 
   /* ============== API: Üyelik İlişkileri ============== */
@@ -146,6 +152,7 @@ class AuthService {
       gruplar: jsonEncode([kp.rol]),
       uyeProfil: jsonEncode(kp.toJson()),
     );
+    await AktifIsletme.yukle();
 
     // 2) Token isteği. Kimlik kanıtı: girişteki bilet; uygulama içi profil
     // değiştirmede (bilet süresi dolmuş olabilir) mevcut token — `auth: true`
@@ -208,6 +215,9 @@ class AuthService {
     await AppBadgeService.temizle();
     _girisBileti = null;
     await StorageService.clearAll();
+    AktifIsletme.temizle();
+    // Doğum günü ikonu hesabın üyelerine bağlı; çıkışta tarihe göre kalır.
+    unawaited(UygulamaIkonuServisi.guncelle());
     disposeFCMTokenListener();
     if (context.mounted) {
       Navigator.pushReplacementNamed(context, routeEnums[SayfaAdi.login]!);

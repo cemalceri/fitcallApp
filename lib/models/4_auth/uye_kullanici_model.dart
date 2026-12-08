@@ -12,6 +12,10 @@ class KullaniciProfilModel {
   final bool anaHesap; // ana_hesap_mi
   final int? isletmeId; // profilin bağlı olduğu işletme
   final String? isletmeAdi; // işletme adı (profil seçiminde ayırt etmek için)
+
+  /// İşletme logosunun sunucu kökünden yolu (`/static/images/...`); tam
+  /// adres için `isletmeLogoAdresi`. Logo tanımsızsa null.
+  final String? isletmeLogo;
   bool isLoginSuccess;
 
   KullaniciProfilModel({
@@ -23,6 +27,7 @@ class KullaniciProfilModel {
     required this.anaHesap,
     this.isletmeId,
     this.isletmeAdi,
+    this.isletmeLogo,
     this.isLoginSuccess = false,
   });
 
@@ -40,6 +45,7 @@ class KullaniciProfilModel {
       anaHesap: (json['ana_hesap_mi'] as bool?) ?? false,
       isletmeId: json['isletme_id'] as int?,
       isletmeAdi: (json['isletme_adi'] as String?)?.trim(),
+      isletmeLogo: (json['isletme_logo'] as String?)?.trim(),
     );
   }
 
@@ -53,6 +59,7 @@ class KullaniciProfilModel {
       'ana_hesap_mi': anaHesap,
       'isletme_id': isletmeId,
       'isletme_adi': isletmeAdi,
+      'isletme_logo': isletmeLogo,
     };
   }
 

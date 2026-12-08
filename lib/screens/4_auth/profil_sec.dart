@@ -9,6 +9,7 @@
 // tasarımın gradyanlı profil kartları koyu modda yarı beyaz kalıp isimleri
 // okutmuyordu, o yüzden kart profil başına değil grup başına ve gradyansız.
 
+import 'package:fitcall/screens/1_common/widgets/isletme_logosu.dart';
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/screens/1_common/widgets/baslik_bandi.dart';
 import 'package:fitcall/screens/1_common/widgets/bos_durum.dart';
@@ -285,8 +286,15 @@ class _ProfilSecPageState extends State<ProfilSecPage> {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.storefront_outlined,
-                  size: 13, color: cs.onSurfaceVariant),
+              // İşletme logosu; tanımsız ya da yüklenemezse dükkân simgesi.
+              IsletmeLogosu(
+                yol: p.isletmeLogo,
+                yukseklik: 16,
+                enFazlaGenislik: 48,
+                ic: 1.5,
+                yedek: Icon(Icons.storefront_outlined,
+                    size: 13, color: cs.onSurfaceVariant),
+              ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(

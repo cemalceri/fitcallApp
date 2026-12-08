@@ -135,6 +135,21 @@ class StorageService {
     return s == null ? null : KullaniciProfilModel.fromJson(json.decode(s));
   }
 
+  /// Hesabın bütün profilleri (girişte ve başvuru ekranında tazelenir).
+  /// Kayıt yoksa ya da bozuksa boş liste.
+  static Future<List<KullaniciProfilModel>> kullaniciProfilleriniGetir() async {
+    final s = await SecureStorageService.getValue<String>('kullanici_profiller');
+    if (s == null || s.isEmpty) return const [];
+    try {
+      return (json.decode(s) as List)
+          .map((e) =>
+              KullaniciProfilModel.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<AntrenorModel?> antrenorBilgileriniGetir() async {
     final s = await SecureStorageService.getValue<String>('antrenor');
     return s == null ? null : AntrenorModel.fromJson(json.decode(s));

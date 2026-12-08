@@ -4,10 +4,12 @@ import 'package:fitcall/screens/1_common/ogrenme/ogrenme_katmani.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_modu.dart';
 import 'package:fitcall/services/api_client.dart';
 import 'package:fitcall/services/core/api_log_service.dart';
+import 'package:fitcall/services/core/aktif_isletme.dart';
 import 'package:fitcall/services/core/app_check_service.dart';
 import 'package:fitcall/services/core/auth_service.dart';
 import 'package:fitcall/services/core/fcm_service.dart';
 import 'package:fitcall/services/core/storage_service.dart';
+import 'package:fitcall/services/core/uygulama_ikonu.dart';
 import 'package:fitcall/services/notification/notification_fcm_service.dart';
 import 'package:fitcall/services/notification/notification_service.dart';
 import 'package:flutter/foundation.dart';
@@ -31,6 +33,8 @@ void main() async {
     // Tema tercihi ilk kareden önce okunmalı; yoksa uygulama açık temada
     // açılıp anında koyuya geçer (göz yoran bir çakma).
     TemaKontrol.yukle(),
+    // Sol menü başlığındaki işletme logosu/adı (açık profilden).
+    AktifIsletme.yukle(),
     AppCheckServisi.istemciBasliklari()
         .then((b) => ApiClient.istemciBasliklari = b),
   ]);
@@ -69,6 +73,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationFCMService.instance.registerNavigatorKey(navigatorKey);
       NotificationFCMService.instance.handleInitialMessage();
+      // Özel gün ikonu (bkz. uygulama_ikonu.dart).
+      UygulamaIkonuServisi.guncelle();
     });
   }
 
@@ -84,6 +90,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // dönüşte sunucudaki gerçek sayı ile düzeltilir.
     if (state == AppLifecycleState.resumed) {
       _okunmamisSayisiniTazele();
+      // Uygulama gece açık kaldıysa gün değişmiş olabilir.
+      UygulamaIkonuServisi.guncelle();
     }
   }
 

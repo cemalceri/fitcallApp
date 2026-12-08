@@ -2,38 +2,64 @@
 
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/screens/1_common/widgets/baslik_bandi.dart';
+import 'package:fitcall/screens/1_common/widgets/isletme_logosu.dart';
+import 'package:fitcall/services/core/aktif_isletme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-/// Sol menü (drawer) başlığı — rol adı ve kullanıcı adı.
+/// Sol menü (drawer) başlığı — işletme logosu, kullanıcı adı ve işletme adı.
+///
+/// Logo ve işletme açık profilden gelir ([AktifIsletme]); dört rolün menüsü
+/// bu başlığı kullanır. Logo tanımsız ya da yüklenemezse raket simgesi,
+/// işletme adı yoksa [altBaslik] görünür.
 class YanMenuBasligi extends StatelessWidget {
   final String ad;
   final String altBaslik;
+
+  /// Verilmezse [AktifIsletme.bilgi] okunur; testler doğrudan verir.
+  final IsletmeMarkasi? isletme;
 
   const YanMenuBasligi({
     super.key,
     required this.ad,
     required this.altBaslik,
+    this.isletme,
   });
 
   /// Takım renginde başlık bandı (sayfaların başlık çubuğuyla aynı);
   /// durum çubuğunun arkasına uzanır, çekmecenin SafeArea'sı `top: false`.
   @override
   Widget build(BuildContext context) {
+    final verilen = isletme;
+    if (verilen != null) return _bant(context, verilen);
+    return ValueListenableBuilder<IsletmeMarkasi?>(
+      valueListenable: AktifIsletme.bilgi,
+      builder: (context, m, _) => _bant(context, m),
+    );
+  }
+
+  Widget _bant(BuildContext context, IsletmeMarkasi? m) {
     final g = context.gecis;
+    final isletmeAdi = m?.ad;
     return BaslikBandi(
       padding:
           const EdgeInsets.fromLTRB(Bosluk.l, Bosluk.l, Bosluk.l, Bosluk.l),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(Bosluk.s),
-            decoration: BoxDecoration(
-              color: g.onBaslik.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(Yaricap.m),
+          IsletmeLogosu(
+            yol: m?.logo,
+            yukseklik: 40,
+            enFazlaGenislik: 110,
+            ic: 4,
+            yedek: Container(
+              padding: const EdgeInsets.all(Bosluk.s),
+              decoration: BoxDecoration(
+                color: g.onBaslik.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(Yaricap.m),
+              ),
+              child: Icon(Icons.sports_tennis_rounded,
+                  color: g.onBaslik, size: 24),
             ),
-            child: Icon(Icons.sports_tennis_rounded,
-                color: g.onBaslik, size: 24),
           ),
           const SizedBox(width: Bosluk.m),
           Expanded(
@@ -47,7 +73,11 @@ class YanMenuBasligi extends StatelessWidget {
                   style: baslikYazi(context, context.metin.titleMedium),
                 ),
                 Text(
-                  altBaslik,
+                  isletmeAdi != null && isletmeAdi.isNotEmpty
+                      ? isletmeAdi
+                      : altBaslik,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: baslikYazi(context, context.metin.bodySmall),
                 ),
               ],
