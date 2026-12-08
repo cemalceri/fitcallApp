@@ -16,11 +16,13 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.service.notification.StatusBarNotification
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import androidx.lifecycle.Lifecycle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -43,6 +45,9 @@ class AnaAktivite : FlutterFragmentActivity() {
 
         /** Saniyede ~4 güncelleme: Android'in paket sınırının (5) altında. */
         private const val BILDIRIM_ARALIGI_MS = 250L
+
+        /** "disEkran"dan sonra dış ekranın açılması için beklenen süre. */
+        private const val DIS_EKRAN_BEKLEME_MS = 2000L
 
         /**
          * Dart'taki UygulamaIkonu.yerelAd → activity-alias adı ve manifest'teki
@@ -89,26 +94,38 @@ class AnaAktivite : FlutterFragmentActivity() {
      * Görevi başlatan alias kapanınca Android görevi kapatır (DONT_KILL_APP
      * süreci korur, görevi değil). Bu yüzden değişim kullanıcı uygulamadan
      * çıkınca yapılır; uygulamanın kendi açtığı ekranlarda (galeri, paylaşım)
-     * beklenir. Bedeli: özel güne geçişte "son uygulamalar"daki kart gider,
-     * sonraki açılış baştan olur.
+     * beklenir. Ekran kapanınca da onStop gelir (zaman aşımı, güç tuşu);
+     * kullanıcı kilidi açınca uygulamayı bekler, o an da değiştirilmez.
+     * Bedeli: özel güne geçişte "son uygulamalar"daki kart gider, sonraki
+     * açılış baştan olur.
      */
     override fun onStop() {
         super.onStop()
-        if (ikonBekliyor && !kendiEkraniniActi) {
+        if (ikonBekliyor && !kendiEkraniniActi && ekranAcikMi()) {
             ikonBekliyor = false
             ikonuUygula(bekleyenIkon)
         }
     }
 
+    private fun ekranAcikMi(): Boolean =
+        getSystemService(PowerManager::class.java)?.isInteractive ?: true
+
     // startActivity de buraya iner; eklentiler (image_picker, share_plus,
     // dosya açma) ekranı bu ikisiyle açar. Uygulama bağlamıyla açılanlar
     // (permission_handler openAppSettings) buraya uğramaz: Dart önce
-    // "disEkran" der (UygulamaIkonuServisi.disEkranAcilacak).
+    // "disEkran" der (UygulamaIkonuServisi.disEkranAcilacak). Ekran
+    // açılamazsa (ör. dosyayı açacak uygulama yok) bayrak geri alınır;
+    // kullanıcı uygulamadan hiç çıkmadığı için onResume gelmez.
     @Deprecated("Üst sınıfta kullanımdan kalktı; eklentiler hâlâ çağırıyor.")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         kendiEkraniniActi = true
-        @Suppress("DEPRECATION")
-        super.startActivityForResult(intent, requestCode, options)
+        try {
+            @Suppress("DEPRECATION")
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (e: Exception) {
+            kendiEkraniniActi = false
+            throw e
+        }
     }
 
     @Deprecated("Üst sınıfta kullanımdan kalktı; eklentiler hâlâ çağırıyor.")
@@ -122,10 +139,15 @@ class AnaAktivite : FlutterFragmentActivity() {
         options: Bundle?,
     ) {
         kendiEkraniniActi = true
-        @Suppress("DEPRECATION")
-        super.startIntentSenderForResult(
-            intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options,
-        )
+        try {
+            @Suppress("DEPRECATION")
+            super.startIntentSenderForResult(
+                intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options,
+            )
+        } catch (e: Exception) {
+            kendiEkraniniActi = false
+            throw e
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -146,6 +168,13 @@ class AnaAktivite : FlutterFragmentActivity() {
                     }
                     "disEkran" -> {
                         kendiEkraniniActi = true
+                        // Ekran açılamazsa uygulama ön planda kalır, onResume
+                        // gelmez: bayrak takılı kalmasın diye geri alınır.
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                kendiEkraniniActi = false
+                            }
+                        }, DIS_EKRAN_BEKLEME_MS)
                         sonuc.success(true)
                     }
                     else -> sonuc.notImplemented()

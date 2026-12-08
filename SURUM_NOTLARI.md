@@ -42,6 +42,44 @@ görüyor (tam ekran popup; kalıcı erişim Ayarlar › "Neler yeni").
    popup işe yaramıyor demektir; kararı tek sürüme değil birkaç sürüme bakarak
    ver.
 
+## 3.17.0 — 2026-12-08
+
+### Mağaza metni (tr-TR)
+
+`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (263 karakter); yalnız üye maddeleri.
+
+- Özel günlerde uygulama simgesi değişir: milli bayramlarda bayrak, 10 Kasım'da siyah kurdele, yılbaşında ve hesabınızdaki üyelerden birinin doğum gününde özel simge.
+- Profil seçiminde ve menüde işletmenizin logosu görünür.
+- Hata düzeltmeleri ve iyileştirmeler.
+
+### "Neler yeni?" popup'ı
+
+Backend `surum_notlari.json`'da 3.17.0 bloğu: dört role aynı iki madde (özel gün simgesi, menüde işletme
+logosu). Yeni ikon yok (`auto_awesome_rounded`, `menu_rounded`).
+
+### Yayın sırası (bu sürüme özel)
+
+1. Backend push + deploy (önce backend): yalnız `surum_notlari.json` + history; `isletme_logo` alanı zaten
+   canlı.
+2. Tag `v3.17.0` → doğrudan üretim.
+3. Mağazada canlı görülünce admin'den 3.17.0 sürüm notunun `yayinda`'sını aç (konfig kullanıcıda).
+4. iOS: ilk Codemagic derlemesi alternatif ikon ayarını ve Swift kanalını doğrular; telefonda tarihi
+   değiştirip ikonu ve sistem uyarısını dene.
+
+### Teknik
+
+- **İşletme logosu.** Profil listesi `isletme_logo` taşır (backend `b20ba84`); `IsletmeLogosu`
+  (`CachedNetworkImage`, yüklenemezse eski simge) profil seçiminde ve sol menü başlığında. Menü alt başlığı
+  işletme adı (`AktifIsletme`). Ana sayfa değişmedi.
+- **Özel gün uygulama ikonu.** `uygulama_ikonu.dart`: 10 Kasım > hesaba bağlı herhangi bir üyenin doğum
+  günü > milli bayram > yılbaşı. iOS alternatif ikon setleri + `AppDelegate` kanalı (her değişimde sistem
+  uyarısı). Android `activity-alias` (yalnız release); aktivite `AnaAktivite` oldu, varsayılan alias eski
+  `.MainActivity` adını korur. Geçiş kullanıcı gerçekten çıkınca: uygulamanın açtığı ekranlar ve ekran
+  kapanması beklenir, ekrandaki bildirimler `AnaAktivite`'ye bağlanıp yeniden yayınlanır. Ayrıntı
+  MIMARI.md "Business branding".
+- **Profil değiştirme.** Token alınamazsa açık profil kaydı (`uye_profil`, `gruplar`…) eskisine döner.
+- **iOS dili.** `CFBundleLocalizations` = tr, geliştirme bölgesi tr (App Store "Dil" alanı).
+
 ## 3.16.0 — 2026-11-13
 
 ### Mağaza metni (tr-TR)
@@ -88,54 +126,3 @@ Ekip, Raporlar, Ödeme onay bekliyor (ders notları ve ortak üç madde "Tümün
 - **Küçük işler.** Ders iptal ve üye borç alt sayfalarında çift tutamaç giderildi; profil başlıkları kısa
   içerikte de tam kapanır (`KapanmaPayi`); antrenör takvim bloğu 1.3 yazı ölçeğinde bir saatlik dersi üç
   satırla gösterir ("+N kişi daha" yer yoksa düşer).
-
-## 3.15.0 — 2026-11-05
-
-### Mağaza metni (tr-TR)
-
-`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (478 karakter). 3.14.0 iki mağazada yayında ama
-güncelleme uyarısı açılmadı, üyelerin çoğu 3.13.1'de; bu yüzden metin 3.14.0 maddelerini de taşır.
-
-- Ders talebi ve kort kiralama: menüden uygun saati seçip talep açın; ofisin cevabı Taleplerim'de.
-- Rehber: başlıktaki ? simgesi ekranı adım adım tanıtır. Çıkış Ayarlar'a taşındı.
-- Başka işletmeye üyelik: Ayarlar'dan diğer işletmelerimize mevcut hesabınızla başvurun.
-- Menü her sayfada; ekranın sol kenarından kaydırarak da açılır.
-- Geçmiş Dersler: dersin durumu ve yoklamanız ayrı etiketlerle gösteriliyor.
-- Daha hızlı açılış, güçlendirilmiş güvenlik ve hata düzeltmeleri.
-
-### "Neler yeni?" popup'ı
-
-Backend `surum_notlari.json`'da 3.15.0 bloğu 3.14.0 maddelerini de taşır; `yayinda`'sı hiç açılmayan 3.14.0
-bloğu dosyadan çıkarıldı (DB kaydı kapalı kalır). Üye: ders talebi, "?" rehberi, başka işletmeye
-üyelik, Geçmiş Dersler (menü maddesi "Tümünü gör"de). Antrenör: rehber, Ofis Soruyor, menü. Ofis:
-Talepler, plan dışı Telafi, rehber, bildirim listesi (ders silme uyarısı ve menü "Tümünü gör"de).
-Yönetici: Ana Sayfa adı, rehber, menü. Yeni ikon yok.
-
-### Yayın sırası (bu sürüme özel)
-
-1. Backend push + deploy (önce backend): 0104 hoca katsayısı, 0105 kullanılmayan modeller, 0106 işletme
-   başvurusu, 0107 plan dışı telafi. Hepsi eklemeli; 3.13.1/3.14.0 istemcileri etkilenmez.
-2. Mobil `perf/mobil-acilis` → `main`, tag `v3.15.0` → doğrudan üretim.
-3. Mağazada canlı görülünce admin'den 3.15.0 sürüm notunun `yayinda`'sını aç.
-
-2026-11-06: iki mağazada yayında; sürüm notu açıldı, konfig `onerilen`/`en_son` 3.15.0+49 (yumuşak uyarı,
-`min_destekli` 3.13.1+47).
-
-### Teknik
-
-- **Üye ders / kort kiralama talebi.** Menü › Ders Talebi ve Kort Kiralama → Taleplerim; ofiste
-  Menü › Talepler, antrenörde Menü › Ofis Soruyor. Backend Heroku v351'den beri canlı.
-- **"?" öğrenme rehberi.** 148 rehber dört profilde; açıkken yazma istekleri ağa çıkmaz
-  (`OgrenmeKapisi`). Ana sayfa başlıklarındaki çıkış butonu Ayarlar'a taşındı; yönetici ders kartı
-  "Yapılan" → "Onaylanan". Üye ve antrenörde ders iptal talebi ekranları kalktı (iptal yalnız ofiste).
-- **Başka işletmeye üyelik.** Ayarlar'dan başvuru (yalnız ana hesap), onay hedef işletmenin web
-  "Üye onayla"sında; onayda profil mevcut hesaba bağlanır.
-- **Plan dışı Telafi kararı.** Üyenin kendi hakkından, süresi en erken dolan düşülür; geri alma ve
-  sıfırlamada hak iade edilir. Web ve mobil ofis.
-- **Ofis bildirimleri.** Ofis tipleri ofis profilinin listesinde ve sayacında; ders teyidinin antrenör
-  kopyası antrenörde. Dekont bildirimi etkin role göre doğru üye sayfasını açar.
-- **Ders silme uyarısı.** Silinen dersten doğan ve başka derste kullanılmış telafi hakları kişi ve saatle
-  listelenir (`telafi_kullanilmis`).
-- **Açılış hızı.** FCM kaydı beklenmez, profil isteği konfigle paralel, sekmeler tembel yüklenir;
-  backend'de antrenör/duyuru N+1'leri giderildi.
-- **Android.** Gömülü Kotlin'e geçiş, KGP uygulayan eklentiler güncellendi.

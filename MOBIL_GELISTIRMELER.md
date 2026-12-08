@@ -6,13 +6,13 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ---
 
-## 📌 Şu anki durum (2026-11-13)
+## 📌 Şu anki durum (2026-12-08)
 
 | | |
 |---|---|
-| Mobil | **3.15.0+49** iki mağazada yayında (2026-11-06; yumuşak uyarı, `min_destekli` 3.13.1+47). **3.16.0+50** tag'lendi (2026-11-13; yönetici yeniden tasarım, bildirim tercihleri, kullanıcı adı, geri tuşu, Çivit). |
-| Testler | `flutter test` **5096 geçiyor** (2026-11-13), `flutter analyze` temiz; backend **1729 geçiyor** (yerel Postgres, 2026-11-05). |
-| Backend | Heroku `master` ile aynı (v358 `a36578d`, 2026-11-13; göçler 0110'a kadar canlı). |
+| Mobil | **3.16.0+50** yayında (2026-11-13; yönetici yeniden tasarım, bildirim tercihleri, Çivit). **3.17.0+51** tag'lendi (2026-12-08; özel gün uygulama ikonu, işletme logosu). |
+| Testler | `flutter test` **5178 geçiyor** (2026-12-08), `flutter analyze` temiz; backend **1729 geçiyor** (yerel Postgres, 2026-11-05). |
+| Backend | Heroku `master` ile aynı (v366 `3df94e9`, 2026-12-08; göçler 0114'e kadar canlı). |
 | Mağaza | 3.13.0 mağaza metni yalnız 3.12.0'dan sonraki üye yenilikleri. Mağaza görselleri yenilenmedi (kullanıcı kararı 2026-10-20, turuncu tonu değişti — 2.3.3 riski kabul). |
 
 ### Her sürümde
@@ -30,14 +30,13 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ## 🔴 Açık işler
 
-### İşletme logosu + özel gün ikonu (2026-12-08; commit'li, push/deploy yok)
-- Backend deploy (`isletme_logo`) ile mobil sürüm arasında sıra yok: eski mobil alanı yok sayar,
-  yeni mobil alan gelmezse eski simgeyi gösterir. Prod'da her işletmenin `logo_adi`'sı `static/images`'ta olmalı.
-- iOS (Swift kanalı + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`) yerelde derlenemedi: ilk Codemagic
-  derlemesinde kontrol, telefonda tarih değiştirip ikon ve sistem uyarısına bak.
-- Android geçişi yalnız release'te; yayından önce **Samsung ve Xiaomi'de** release APK'da tarihi 29 Ekim'e alıp dene:
-  ana ekran kısayolu kalıyor mu (bazı launcher'lar kapanan alias'ın kısayolunu siliyor; siliniyorsa Android'de
-  özelliği kapat), galeri/paylaşım açıkken uygulama kapanmıyor mu, geçişten önceki bildirime dokununca uygulama açılıyor mu.
+### 3.17.0 yayın sonrası (özel gün ikonu + işletme logosu)
+- Mağazada canlı görülünce admin'de 3.17.0 sürüm notunun `yayinda`'sı ve konfig (kullanıcı).
+- iOS (Swift kanalı + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`) yerelde derlenemedi: Codemagic
+  derlemesine bak, telefonda tarih değiştirip ikon ve sistem uyarısını dene.
+- Android release APK kullanıcının telefonunda denendi (2026-12-08). Samsung ve Xiaomi launcher'ında ana ekran
+  kısayolunun kaldığına bakılmadı; siliniyorsa Android'de özelliği kapat.
+- Prod'da her işletmenin `logo_adi`'sı `static/images`'ta olmalı.
 - Geçici ikonlar `tool/ozel_gun_ikonlari.py`'dan; tasarımcının çizimleri gelince aynı adlarla değiştir.
 
 ### 3.16.0 yayın sonrası

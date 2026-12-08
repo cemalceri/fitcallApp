@@ -1,12 +1,14 @@
 // Profil değiştirme: token alınamazsa cihazdaki profil kaydı (menü başlığı,
 // rol, açılış yönlendirmesi) önceki profile döner.
 
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:fitcall/models/4_auth/uye_kullanici_model.dart';
 import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/auth_service.dart';
 import 'package:fitcall/services/core/storage_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -47,6 +49,17 @@ Map<String, String> _tenisOturumu() => {
     };
 
 void main() {
+  // ApiClient paylaşılan istemcisini ilk istekte sabitliyor: dosyadaki bütün
+  // testler aynı taklit istemciyi kullanır, istek listesi her testte boşalır.
+  final istekler = <String>[];
+  final istemci = MockClient((istek) async {
+    istekler.add(istek.url.path);
+    return http.Response.bytes(
+        utf8.encode(jsonEncode({'detail': 'Sunucu hatası'})), 500,
+        headers: {'content-type': 'application/json; charset=utf-8'});
+  });
+  setUp(istekler.clear);
+
   test('profil kaydı okunup aynen geri yazılır; olmayan anahtar silinir', () async {
     FlutterSecureStorage.setMockInitialValues(_tenisOturumu());
     final kayit = await StorageService.profilKaydiniOku();
@@ -71,14 +84,6 @@ void main() {
 
   test('token alınamazsa açık profil kaydı eskisine döner', () async {
     FlutterSecureStorage.setMockInitialValues(_tenisOturumu());
-    final istekler = <String>[];
-    final istemci = MockClient((istek) async {
-      istekler.add(istek.url.path);
-      return http.Response.bytes(
-          utf8.encode(jsonEncode({'detail': 'Sunucu hatası'})), 500,
-          headers: {'content-type': 'application/json; charset=utf-8'});
-    });
-
     await http.runWithClient(() async {
       await expectLater(
           AuthService.loginUser(_pilatesProfili()), throwsA(isA<ApiException>()));
@@ -91,4 +96,53 @@ void main() {
     }
     expect(await SecureStorageService.getValue<String>('antrenor'), isNull);
   });
+
+  test('önceki kayıt okunamasa da giriş denenir', () async {
+    // Yedekten dönen, çözülemeyen profil kaydı: okuma hata verir, yazma çalışır.
+    final depo = _CozulemeyenProfilDeposu();
+    FlutterSecureStorage.setMockInitialValues(depo);
+    await http.runWithClient(() async {
+      await expectLater(
+          AuthService.loginUser(_pilatesProfili()), throwsA(isA<ApiException>()));
+    }, () => istemci);
+
+    // Okuma hatası girişi engellemedi: token isteği gitti, profil yazıldı.
+    expect(istekler, hasLength(1));
+    expect(depo.yazilan['gruplar'], '["uye"]');
+  });
+}
+
+/// Profil anahtarlarını okurken hata veren depo (çözülemeyen şifreli kayıt);
+/// diğer anahtarlar boş, yazma normal.
+class _CozulemeyenProfilDeposu extends MapBase<String, String> {
+  static const _bozuk = {
+    'uye',
+    'antrenor',
+    'user',
+    'ana_hesap_mi',
+    'gruplar',
+    'uye_profil',
+  };
+
+  final yazilan = <String, String>{};
+
+  @override
+  String? operator [](Object? key) {
+    if (_bozuk.contains(key) && !yazilan.containsKey(key)) {
+      throw PlatformException(code: 'BadPaddingException');
+    }
+    return yazilan[key];
+  }
+
+  @override
+  void operator []=(String key, String value) => yazilan[key] = value;
+
+  @override
+  void clear() => yazilan.clear();
+
+  @override
+  Iterable<String> get keys => yazilan.keys;
+
+  @override
+  String? remove(Object? key) => yazilan.remove(key);
 }

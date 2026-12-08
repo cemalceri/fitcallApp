@@ -144,8 +144,15 @@ class AuthService {
   /* ============== API: Login (Token üret) ============== */
   static Future<Roller> loginUser(KullaniciProfilModel kp) async {
     // Token alınamazsa cihaz önceki profilde kalmalı (menü başlığı, rol,
-    // açılıştaki yönlendirme); bu yüzden önceki kayıt saklanır.
-    final oncekiProfil = await StorageService.profilKaydiniOku();
+    // açılıştaki yönlendirme); bu yüzden önceki kayıt saklanır. Okunamazsa
+    // (ör. yedekten dönen ve çözülemeyen kayıt) giriş engellenmez, yalnız
+    // geri yükleme atlanır.
+    Map<String, String?>? oncekiProfil;
+    try {
+      oncekiProfil = await StorageService.profilKaydiniOku();
+    } catch (_) {
+      oncekiProfil = null;
+    }
 
     // 1) Profil & user sakla (gruplar alanı geriye uyum için tek öğeli liste: rol)
     await StorageService.saveProfileData(
@@ -187,7 +194,9 @@ class AuthService {
       token = gelen;
     } catch (_) {
       try {
-        await StorageService.profilKaydiniGeriYaz(oncekiProfil);
+        if (oncekiProfil != null) {
+          await StorageService.profilKaydiniGeriYaz(oncekiProfil);
+        }
       } catch (_) {
         // Geri yazılamazsa asıl hata yine kullanıcıya gösterilir.
       }

@@ -92,6 +92,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       _okunmamisSayisiniTazele();
       // Uygulama gece açık kaldıysa gün değişmiş olabilir.
       UygulamaIkonuServisi.guncelle();
+    } else if (state == AppLifecycleState.inactive &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      // Android ikonu çıkışta (onStop) uygular; gece yarısını uygulamada
+      // geçiren kullanıcı için gün çıkıştan hemen önce yeniden hesaplanır.
+      UygulamaIkonuServisi.guncelle();
     }
   }
 
