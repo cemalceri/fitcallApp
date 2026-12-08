@@ -132,13 +132,14 @@ void main() {
     });
 
     testWidgets('açık profil değişince başlık güncellenir', (tester) async {
+      // Statik bildirici: test yarıda kalsa da sonrakilere sızmasın.
       AktifIsletme.temizle();
+      addTearDown(AktifIsletme.temizle);
       await kur(tester,
           const YanMenuBasligi(ad: 'Ayşe Yılmaz', altBaslik: 'Menü'));
       AktifIsletme.bilgi.value = const IsletmeMarkasi(ad: 'Studio Yeniköy');
       await tester.pump();
       expect(find.text('Studio Yeniköy'), findsOneWidget);
-      AktifIsletme.temizle();
     });
   });
 }

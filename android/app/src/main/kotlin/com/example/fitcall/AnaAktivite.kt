@@ -1,9 +1,13 @@
 package com.ceri.fitcall
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -47,6 +51,13 @@ class AnaAktivite : FlutterFragmentActivity() {
     private var ikonBekliyor = false
 
     /**
+     * Uygulama kendisi başka bir ekran açtı (galeri, kamera, paylaşım menüsü,
+     * dosya görüntüleyici). Bu durumda onStop gelir ama kullanıcı uygulamada:
+     * ikon o an değişirse görev kapanır ve seçilen dosya kaybolur.
+     */
+    private var kendiEkraniniActi = false
+
+    /**
      * Play Console "uçtan uca ekran" önerisi: Android 15+ zaten uçtan uca;
      * bu çağrı eski sürümleri de aynı düzene alır (sistem çubuklarının
      * altına çizim, boşluğu Flutter'daki SafeArea/Scaffold verir).
@@ -56,16 +67,50 @@ class AnaAktivite : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        kendiEkraniniActi = false
+    }
+
     /**
-     * Launcher bileşenini değiştirmek açık ekranda uygulamayı kapatabiliyor;
-     * bu yüzden değişim kullanıcı uygulamadan çıkınca yapılır.
+     * Görevi başlatan alias kapanınca Android görevi kapatır (DONT_KILL_APP
+     * süreci korur, görevi değil). Bu yüzden değişim kullanıcı uygulamadan
+     * çıkınca yapılır; uygulamanın kendi açtığı ekranlarda (galeri, paylaşım)
+     * beklenir. Bedeli: özel güne geçişte "son uygulamalar"daki kart gider,
+     * sonraki açılış baştan olur.
      */
     override fun onStop() {
         super.onStop()
-        if (ikonBekliyor) {
+        if (ikonBekliyor && !kendiEkraniniActi) {
             ikonBekliyor = false
             ikonuUygula(bekleyenIkon)
         }
+    }
+
+    // startActivity de buraya iner; eklentiler (image_picker, share_plus,
+    // dosya açma) ekranı bu ikisiyle açar.
+    @Deprecated("Üst sınıfta kullanımdan kalktı; eklentiler hâlâ çağırıyor.")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        kendiEkraniniActi = true
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    @Deprecated("Üst sınıfta kullanımdan kalktı; eklentiler hâlâ çağırıyor.")
+    override fun startIntentSenderForResult(
+        intent: IntentSender,
+        requestCode: Int,
+        fillInIntent: Intent?,
+        flagsMask: Int,
+        flagsValues: Int,
+        extraFlags: Int,
+        options: Bundle?,
+    ) {
+        kendiEkraniniActi = true
+        @Suppress("DEPRECATION")
+        super.startIntentSenderForResult(
+            intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options,
+        )
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -175,7 +220,8 @@ class AnaAktivite : FlutterFragmentActivity() {
 
     /**
      * İstenen alias'ı açar, diğerlerini kapatır; zaten öyleyse dokunmaz.
-     * Önce yenisi açılır ki ana ekran girişi hiç kalmasın diye bir an olmasın.
+     * Önce yenisi açılır; böylece ana ekran girişinin hiç olmadığı bir an
+     * olmaz (launcher kısayolu yeni girişe taşır, silmez).
      * Geliştirme derlemelerinde alias'lar yok (src/debug manifest'i siler):
      * bileşen bulunamaz, hata yutulur, ikon değişmez.
      */
@@ -199,6 +245,7 @@ class AnaAktivite : FlutterFragmentActivity() {
                     PackageManager.DONT_KILL_APP,
                 )
             }
+            var kapatilanVar = false
             for ((alias, varsayilan) in IKON_ALIASLARI.values) {
                 if (alias != hedef.first && acikMi(alias, varsayilan)) {
                     pm.setComponentEnabledSetting(
@@ -206,10 +253,47 @@ class AnaAktivite : FlutterFragmentActivity() {
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP,
                     )
+                    kapatilanVar = true
                 }
             }
+            if (kapatilanVar) bildirimleriYenidenBagla()
         } catch (e: Exception) {
             // Bileşen yok (debug derlemesi) ya da launcher reddetti: ikon kalır.
+        }
+    }
+
+    /**
+     * Bildirimin dokunma niyeti, gönderildiği an açık olan alias'ı hedefler
+     * (eklentiler getLaunchIntentForPackage kullanıyor); alias kapanınca o
+     * bildirime dokunmak hiçbir şey açmaz. Ekrandaki bildirimler hiç
+     * kapanmayan AnaAktivite'ye bağlanıp sessizce yeniden yayınlanır.
+     * Bildirimin yönlendirme verisi PendingIntent'ten okunamadığı için bu
+     * bildirimler uygulamayı ana sayfada açar.
+     */
+    private fun bildirimleriYenidenBagla() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        try {
+            val yonetici = getSystemService(NotificationManager::class.java) ?: return
+            for (kayit in yonetici.activeNotifications) {
+                val niyet = Intent(this, AnaAktivite::class.java).apply {
+                    action = Intent.ACTION_MAIN
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val dokunus = PendingIntent.getActivity(
+                    this,
+                    kayit.id,
+                    niyet,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val yeni = Notification.Builder.recoverBuilder(this, kayit.notification)
+                    .setContentIntent(dokunus)
+                    .setOnlyAlertOnce(true)
+                    .build()
+                yonetici.notify(kayit.tag, kayit.id, yeni)
+            }
+        } catch (e: Exception) {
+            // Bildirim okunamadı ya da yayınlanamadı: eskisi olduğu gibi kalır.
         }
     }
 

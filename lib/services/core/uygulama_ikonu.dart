@@ -18,6 +18,7 @@
 // uygulamayı açmazsa ikon değişmez; gün bitince ilk açılışta normale döner.
 
 import 'package:fitcall/common/tarih_util.dart';
+import 'package:fitcall/models/4_auth/uye_kullanici_model.dart';
 import 'package:fitcall/services/core/acilis_popup_service.dart';
 import 'package:fitcall/services/core/storage_service.dart';
 import 'package:flutter/foundation.dart';
@@ -53,38 +54,64 @@ UygulamaIkonu bugununIkonu(
   return UygulamaIkonu.normal;
 }
 
+/// Hesaba bağlı üyelerin doğum tarihleri. Açık profil kaydı yalnız aynı
+/// hesabınsa sayılır: oturum düşünce `uye_profil` silinmez, başka hesapla
+/// girişte önceki hesabın üyesi sayılmasın. Liste boşsa (eski önbellek) açık
+/// profil tek kaynaktır.
+List<DateTime?> hesabinDogumTarihleri(
+    List<KullaniciProfilModel> profiller, KullaniciProfilModel? aktif) {
+  return [
+    for (final p in profiller) p.uye?.dogumTarihi,
+    if (aktif != null &&
+        (profiller.isEmpty || profiller.any((p) => p.user.id == aktif.user.id)))
+      aktif.uye?.dogumTarihi,
+  ];
+}
+
 class UygulamaIkonuServisi {
   UygulamaIkonuServisi._();
 
   static const MethodChannel _kanal = MethodChannel('fitcall/uygulama_ikonu');
   static bool _calisiyor = false;
+  static bool _tekrarIstendi = false;
 
   /// Bugünün ikonunu hesaplayıp native tarafa bildirir. Native taraf ikon
   /// zaten oysa hiçbir şey yapmaz (iOS uyarısı her açılışta çıkmaz).
-  /// Açılışta, uygulamaya dönüşte, profil listesi tazelenince ve çıkışta
-  /// çağrılır. Hata fırlatmaz.
+  /// Açılışta, uygulamaya dönüşte, girişte, profil listesi tazelenince ve
+  /// çıkışta çağrılır. Biri sürerken gelen çağrı düşmez: süren çağrı eski
+  /// listeyi okumuş olabilir, bitince bir kez daha hesaplanır. Hata fırlatmaz.
   static Future<void> guncelle() async {
     if (kIsWeb ||
         (defaultTargetPlatform != TargetPlatform.android &&
             defaultTargetPlatform != TargetPlatform.iOS)) {
       return;
     }
-    if (_calisiyor) return;
+    if (_calisiyor) {
+      _tekrarIstendi = true;
+      return;
+    }
     _calisiyor = true;
     try {
-      final profiller = await StorageService.kullaniciProfilleriniGetir();
-      final aktif = await StorageService.uyeProfilBilgileriniGetir();
-      final tarihler = [
-        for (final p in profiller) p.uye?.dogumTarihi,
-        aktif?.uye?.dogumTarihi,
-      ];
+      do {
+        _tekrarIstendi = false;
+        await _birKezGuncelle();
+      } while (_tekrarIstendi);
+    } finally {
+      _calisiyor = false;
+    }
+  }
+
+  static Future<void> _birKezGuncelle() async {
+    try {
+      final tarihler = hesabinDogumTarihleri(
+        await StorageService.kullaniciProfilleriniGetir(),
+        await StorageService.uyeProfilBilgileriniGetir(),
+      );
       final ikon = bugununIkonu(simdiKulup(), tarihler);
       await _kanal.invokeMethod<bool>('ayarla', {'ad': ikon.yerelAd});
     } catch (_) {
       // Desteklemeyen cihaz ya da geliştirme derlemesi (Android'de alias'lar
       // yalnız release'te): ikon olduğu gibi kalır.
-    } finally {
-      _calisiyor = false;
     }
   }
 }

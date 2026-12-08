@@ -35,7 +35,9 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
   yeni mobil alan gelmezse eski simgeyi gösterir. Prod'da her işletmenin `logo_adi`'sı `static/images`'ta olmalı.
 - iOS (Swift kanalı + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`) yerelde derlenemedi: ilk Codemagic
   derlemesinde kontrol, telefonda tarih değiştirip ikon ve sistem uyarısına bak.
-- Android geçişi yalnız release'te: release APK'da tarihi 29 Ekim'e alıp dene; ana ekran kısayolu kalıyor mu.
+- Android geçişi yalnız release'te; yayından önce **Samsung ve Xiaomi'de** release APK'da tarihi 29 Ekim'e alıp dene:
+  ana ekran kısayolu kalıyor mu (bazı launcher'lar kapanan alias'ın kısayolunu siliyor; siliniyorsa Android'de
+  özelliği kapat), galeri/paylaşım açıkken uygulama kapanmıyor mu, geçişten önceki bildirime dokununca uygulama açılıyor mu.
 - Geçici ikonlar `tool/ozel_gun_ikonlari.py`'dan; tasarımcının çizimleri gelince aynı adlarla değiştir.
 
 ### 3.16.0 yayın sonrası

@@ -152,7 +152,6 @@ class AuthService {
       gruplar: jsonEncode([kp.rol]),
       uyeProfil: jsonEncode(kp.toJson()),
     );
-    await AktifIsletme.yukle();
 
     // 2) Token isteği. Kimlik kanıtı: girişteki bilet; uygulama içi profil
     // değiştirmede (bilet süresi dolmuş olabilir) mevcut token — `auth: true`
@@ -186,6 +185,11 @@ class AuthService {
       token: token.accessToken,
       expireDate: token.expireDate,
     );
+
+    // Menü başlığı ve özel gün ikonu giriş başarılınca yeni profile geçer;
+    // token alınamazsa kullanıcı eski ekranlarda kalır, başlık da eskisi.
+    await AktifIsletme.yukle();
+    unawaited(UygulamaIkonuServisi.guncelle());
 
     // Cihaz kaydı (iOS izni, APNs/FCM token, cihazKaydetGuncelle) ana ekranı
     // bekletmez: canlıda ~0,5 sn, iOS'ta APNs gecikirse 18 sn'ye kadar

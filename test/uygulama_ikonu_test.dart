@@ -1,11 +1,45 @@
 // Özel gün ikonu: hangi gün hangi ikon (bkz. lib/services/core/uygulama_ikonu.dart)
 // ve Dart'taki adların iOS ikon setleri / Android alias'larıyla tutarlılığı.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fitcall/models/4_auth/uye_kullanici_model.dart';
 import 'package:fitcall/services/core/uygulama_ikonu.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// [hesap] kullanıcı (giriş hesabı) kimliği; aynı hesabın profilleri aynı
+/// değeri taşır.
+KullaniciProfilModel _profil(int id, {required int hesap, String? dogum}) =>
+    KullaniciProfilModel.fromJson({
+      'id': id,
+      'user': {
+        'id': hesap,
+        'password': '',
+        'is_superuser': false,
+        'username': 'hesap$hesap',
+        'first_name': 'Ayşe',
+        'last_name': 'Yılmaz',
+        'email': 'a@b.c',
+        'is_staff': false,
+        'is_active': true,
+        'date_joined': '2026-01-01T00:00:00+03:00',
+        'groups': <int>[],
+        'user_permissions': <dynamic>[],
+      },
+      'rol': 'uye',
+      'uye': {
+        'id': id,
+        'adi': 'Üye',
+        'soyadi': '$id',
+        if (dogum != null) 'dogum_tarihi': dogum,
+      },
+      'antrenor': null,
+      'ana_hesap_mi': true,
+    });
 
 void main() {
   group('bugununIkonu', () {
@@ -60,6 +94,64 @@ void main() {
           UygulamaIkonu.normal);
       expect(bugununIkonu(DateTime(2028, 2, 29), [DateTime(2004, 2, 29)]),
           UygulamaIkonu.dogumGunu);
+    });
+  });
+
+  group('hesabinDogumTarihleri', () {
+    test('listedeki bütün üyeler; aynı hesabın açık profili de', () {
+      final veli = _profil(1, hesap: 7, dogum: '1985-02-03');
+      final cocuk = _profil(2, hesap: 7, dogum: '2015-06-09');
+      expect(hesabinDogumTarihleri([veli, cocuk], veli),
+          [DateTime(1985, 2, 3), DateTime(2015, 6, 9), DateTime(1985, 2, 3)]);
+    });
+
+    test('başka hesaptan kalan açık profil sayılmaz', () {
+      // Oturum düştü (uye_profil silinmez), başka hesapla girildi.
+      final eskiHesap = _profil(9, hesap: 3, dogum: '2010-12-08');
+      final yeni = _profil(1, hesap: 7, dogum: '1985-02-03');
+      expect(hesabinDogumTarihleri([yeni], eskiHesap), [DateTime(1985, 2, 3)]);
+    });
+
+    test('liste yoksa (eski önbellek) açık profil tek kaynak', () {
+      final aktif = _profil(1, hesap: 7, dogum: '1985-02-03');
+      expect(hesabinDogumTarihleri(const [], aktif), [DateTime(1985, 2, 3)]);
+      expect(hesabinDogumTarihleri(const [], null), isEmpty);
+    });
+  });
+
+  group('UygulamaIkonuServisi.guncelle', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const kanal = MethodChannel('fitcall/uygulama_ikonu');
+    final mesajci =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    tearDown(() => mesajci.setMockMethodCallHandler(kanal, null));
+
+    test('süren çağrı sırasında gelen istek düşmez, bir kez daha hesaplanır',
+        () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final cagrilar = <Object?>[];
+      final ilkBitsin = Completer<void>();
+      mesajci.setMockMethodCallHandler(kanal, (cagri) async {
+        cagrilar.add(cagri.arguments);
+        if (cagrilar.length == 1) await ilkBitsin.future;
+        return true;
+      });
+
+      final ilk = UygulamaIkonuServisi.guncelle();
+      await pumpEventQueue();
+      expect(cagrilar, hasLength(1));
+
+      // İlk çağrı native yanıtı beklerken liste tazelendi (iki istek: tek
+      // tekrar yeter).
+      unawaited(UygulamaIkonuServisi.guncelle());
+      unawaited(UygulamaIkonuServisi.guncelle());
+      ilkBitsin.complete();
+      await ilk;
+      expect(cagrilar, hasLength(2));
+
+      // Sonraki bağımsız çağrı yine çalışır (bayrak takılı kalmaz).
+      await UygulamaIkonuServisi.guncelle();
+      expect(cagrilar, hasLength(3));
     });
   });
 

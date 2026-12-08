@@ -14,9 +14,15 @@ import firebase_messaging
   /// Özel gün ikonu (bkz. lib/services/core/uygulama_ikonu.dart).
   private let ikonKanalAdi = "fitcall/uygulama_ikonu"
 
-  /// Uygulama etkin değilken istenen ikon; etkin olunca uygulanır.
+  /// Uygulama etkin değilken (ya da bir değişim sürerken) istenen ikon;
+  /// uygun olunca uygulanır.
   private var ikonBekliyor = false
   private var bekleyenIkon: String?
+
+  /// Süren değişim: setAlternateIconName bitene kadar alternateIconName eski
+  /// adı döner; aynı ikon ikinci kez istenip sistem uyarısı iki kez çıkmasın.
+  private var ikonDegisiyor = false
+  private var degisenIkon: String?
 
   override func application(
     _ application: UIApplication,
@@ -92,29 +98,55 @@ import firebase_messaging
       sonuc(false)
       return
     }
-    if uygulama.alternateIconName == ad {
+    let gecerli = ikonDegisiyor ? degisenIkon : uygulama.alternateIconName
+    if gecerli == ad {
+      // En son istek bu; daha önce bekleyen başka ikon artık geçersiz.
+      ikonBekliyor = false
       sonuc(true)
       return
     }
-    // Apple, değişimi yalnız uygulama etkinken kabul ediyor.
-    guard uygulama.applicationState == .active else {
+    // Apple, değişimi yalnız uygulama etkinken kabul ediyor; bir değişim
+    // sürerken ikincisi de reddedilebiliyor. İkisinde de sonraya kalır.
+    guard uygulama.applicationState == .active, !ikonDegisiyor else {
       bekleyenIkon = ad
       ikonBekliyor = true
       sonuc(true)
       return
     }
-    uygulama.setAlternateIconName(ad) { hata in
-      sonuc(hata == nil)
+    ikonuDegistir(ad) { basarili in
+      sonuc(basarili)
+    }
+  }
+
+  /// Değişimi başlatır. UIKit sonucu başka bir kuyrukta bildirir; durum ve
+  /// Flutter yanıtı ana kuyrukta işlenir, ardından bekleyen istek uygulanır.
+  private func ikonuDegistir(_ ad: String?, bitti: ((Bool) -> Void)? = nil) {
+    ikonDegisiyor = true
+    degisenIkon = ad
+    UIApplication.shared.setAlternateIconName(ad) { [weak self] hata in
+      DispatchQueue.main.async {
+        guard let self = self else { return }
+        self.ikonDegisiyor = false
+        bitti?(hata == nil)
+        self.bekleyeniUygula()
+      }
+    }
+  }
+
+  private func bekleyeniUygula() {
+    let uygulama = UIApplication.shared
+    guard ikonBekliyor, !ikonDegisiyor, uygulama.applicationState == .active else {
+      return
+    }
+    ikonBekliyor = false
+    if uygulama.supportsAlternateIcons && uygulama.alternateIconName != bekleyenIkon {
+      ikonuDegistir(bekleyenIkon)
     }
   }
 
   override func applicationDidBecomeActive(_ application: UIApplication) {
     super.applicationDidBecomeActive(application)
-    guard ikonBekliyor else { return }
-    ikonBekliyor = false
-    if application.supportsAlternateIcons && application.alternateIconName != bekleyenIkon {
-      application.setAlternateIconName(bekleyenIkon, completionHandler: nil)
-    }
+    bekleyeniUygula()
   }
 
   /// iOS'ta ekran parlaklığı için ayrı bir izin gerekmez, ancak değişiklik
