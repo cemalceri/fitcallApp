@@ -153,6 +153,33 @@ void main() {
       await UygulamaIkonuServisi.guncelle();
       expect(cagrilar, hasLength(3));
     });
+
+    test('native yanıt hiç gelmezse servis kilitlenmez', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final onceki = UygulamaIkonuServisi.yanitSuresi;
+      UygulamaIkonuServisi.yanitSuresi = const Duration(milliseconds: 50);
+      addTearDown(() => UygulamaIkonuServisi.yanitSuresi = onceki);
+      var sayi = 0;
+      mesajci.setMockMethodCallHandler(kanal, (cagri) {
+        sayi++;
+        // İlk çağrıya hiç yanıt gelmez (iOS tamamlanma bildirimi gelmedi).
+        return sayi == 1 ? Completer<Object?>().future : Future.value(true);
+      });
+
+      await UygulamaIkonuServisi.guncelle();
+      await UygulamaIkonuServisi.guncelle();
+      expect(sayi, 2);
+    });
+
+    test('dış ekran bildirimi Android kanalına gider', () async {
+      final cagrilar = <String>[];
+      mesajci.setMockMethodCallHandler(kanal, (cagri) async {
+        cagrilar.add(cagri.method);
+        return true;
+      });
+      await UygulamaIkonuServisi.disEkranAcilacak();
+      expect(cagrilar, ['disEkran']);
+    });
   });
 
   group('native ikonlarla tutarlılık', () {
@@ -168,6 +195,29 @@ void main() {
     test('normal ikonun yerel adı yok, özel ikonların adları tekil', () {
       expect(UygulamaIkonu.normal.yerelAd, isNull);
       expect(ozel.map((i) => i.yerelAd).toSet().length, ozel.length);
+    });
+
+    test('Android kanalı Dart\'ın çağırdığı yöntemleri karşılar', () {
+      expect(aktivite, contains('"ayarla" ->'));
+      expect(aktivite, contains('"disEkran" ->'));
+    });
+
+    test('openAppSettings çağrılarından önce dış ekran bildirilir', () {
+      // Uygulama bağlamıyla açılan Ayarlar etkinliğin startActivity'sine
+      // uğramaz; bildirilmezse ikon değişip görev kapanır.
+      final dosyalar = Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'));
+      for (final f in dosyalar) {
+        final satirlar = f.readAsLinesSync();
+        for (var i = 0; i < satirlar.length; i++) {
+          if (!satirlar[i].contains('openAppSettings()')) continue;
+          final onceki = satirlar.sublist(i < 3 ? 0 : i - 3, i).join('\n');
+          expect(onceki, contains('disEkranAcilacak()'),
+              reason: '${f.path}:${i + 1}');
+        }
+      }
     });
 
     for (final ikon in ozel) {

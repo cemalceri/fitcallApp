@@ -187,6 +187,34 @@ class StorageService {
     await SecureStorageService.setValue<String>('uye_profil', uyeProfil);
   }
 
+  /// [saveProfileData]'nın yazdığı anahtarlar.
+  static const _profilAnahtarlari = [
+    'uye',
+    'antrenor',
+    'user',
+    'ana_hesap_mi',
+    'gruplar',
+    'uye_profil',
+  ];
+
+  /// Açık profil kaydının ham hâli; profil değiştirme başarısız olursa
+  /// [profilKaydiniGeriYaz] ile eskisine dönülür.
+  static Future<Map<String, String?>> profilKaydiniOku() async => {
+        for (final anahtar in _profilAnahtarlari)
+          anahtar: await SecureStorageService.getValue<String>(anahtar),
+      };
+
+  static Future<void> profilKaydiniGeriYaz(Map<String, String?> kayit) async {
+    for (final anahtar in _profilAnahtarlari) {
+      final deger = kayit[anahtar];
+      if (deger == null) {
+        await SecureStorageService.remove(anahtar);
+      } else {
+        await SecureStorageService.setValue<String>(anahtar, deger);
+      }
+    }
+  }
+
   static Future<void> saveTokenData({
     required String token,
     required DateTime expireDate,

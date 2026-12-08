@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
@@ -13,9 +14,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
+import android.service.notification.StatusBarNotification
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -32,6 +37,12 @@ class AnaAktivite : FlutterFragmentActivity() {
         private const val PARLAKLIK_KANALI = "fitcall/ekran_parlaklik"
         private const val INDIRME_KANALI = "fitcall/indirme"
         private const val IKON_KANALI = "fitcall/uygulama_ikonu"
+
+        /** Android'in 4+ bildirimde kurduğu otomatik grup özetinin etiketi. */
+        private const val SISTEM_GRUP_OZETI = "ranker_group"
+
+        /** Saniyede ~4 güncelleme: Android'in paket sınırının (5) altında. */
+        private const val BILDIRIM_ARALIGI_MS = 250L
 
         /**
          * Dart'taki UygulamaIkonu.yerelAd → activity-alias adı ve manifest'teki
@@ -67,8 +78,10 @@ class AnaAktivite : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
     }
 
-    override fun onStart() {
-        super.onStart()
+    // onStart değil onResume: paylaşım menüsü gibi yarı saydam ekranlardan
+    // dönüşte onStop/onStart gelmez, yalnız onPause/onResume.
+    override fun onResume() {
+        super.onResume()
         kendiEkraniniActi = false
     }
 
@@ -88,7 +101,9 @@ class AnaAktivite : FlutterFragmentActivity() {
     }
 
     // startActivity de buraya iner; eklentiler (image_picker, share_plus,
-    // dosya açma) ekranı bu ikisiyle açar.
+    // dosya açma) ekranı bu ikisiyle açar. Uygulama bağlamıyla açılanlar
+    // (permission_handler openAppSettings) buraya uğramaz: Dart önce
+    // "disEkran" der (UygulamaIkonuServisi.disEkranAcilacak).
     @Deprecated("Üst sınıfta kullanımdan kalktı; eklentiler hâlâ çağırıyor.")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         kendiEkraniniActi = true
@@ -128,6 +143,10 @@ class AnaAktivite : FlutterFragmentActivity() {
                         } else {
                             sonuc.success(false)
                         }
+                    }
+                    "disEkran" -> {
+                        kendiEkraniniActi = true
+                        sonuc.success(true)
                     }
                     else -> sonuc.notImplemented()
                 }
@@ -256,7 +275,9 @@ class AnaAktivite : FlutterFragmentActivity() {
                     kapatilanVar = true
                 }
             }
-            if (kapatilanVar) bildirimleriYenidenBagla()
+            if (kapatilanVar && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                bildirimleriYenidenBagla()
+            }
         } catch (e: Exception) {
             // Bileşen yok (debug derlemesi) ya da launcher reddetti: ikon kalır.
         }
@@ -269,31 +290,53 @@ class AnaAktivite : FlutterFragmentActivity() {
      * kapanmayan AnaAktivite'ye bağlanıp sessizce yeniden yayınlanır.
      * Bildirimin yönlendirme verisi PendingIntent'ten okunamadığı için bu
      * bildirimler uygulamayı ana sayfada açar.
+     *
+     * Android paket başına saniyede ~5 güncelleme kabul edip fazlasını attığı
+     * için bildirimler aralıklı yayınlanır; biri hata verirse diğerleri sürer.
      */
+    @RequiresApi(Build.VERSION_CODES.N)
     private fun bildirimleriYenidenBagla() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
-        try {
-            val yonetici = getSystemService(NotificationManager::class.java) ?: return
-            for (kayit in yonetici.activeNotifications) {
-                val niyet = Intent(this, AnaAktivite::class.java).apply {
-                    action = Intent.ACTION_MAIN
-                    addCategory(Intent.CATEGORY_LAUNCHER)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                val dokunus = PendingIntent.getActivity(
-                    this,
-                    kayit.id,
-                    niyet,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-                val yeni = Notification.Builder.recoverBuilder(this, kayit.notification)
-                    .setContentIntent(dokunus)
-                    .setOnlyAlertOnce(true)
-                    .build()
-                yonetici.notify(kayit.tag, kayit.id, yeni)
-            }
+        val baglam = applicationContext
+        val kayitlar = try {
+            baglam.getSystemService(NotificationManager::class.java)?.activeNotifications
         } catch (e: Exception) {
-            // Bildirim okunamadı ya da yayınlanamadı: eskisi olduğu gibi kalır.
+            null
+        } ?: return
+        val zamanlayici = Handler(Looper.getMainLooper())
+        var sira = 0L
+        for (kayit in kayitlar) {
+            // 4+ bildirimde Android'in kendi kurduğu grup özeti: uygulamanın
+            // değil; yeniden yayınlanırsa sahipsiz boş özet kalabiliyor.
+            if (kayit.tag == SISTEM_GRUP_OZETI) continue
+            zamanlayici.postDelayed(
+                { bildirimiYenidenBagla(baglam, kayit) },
+                sira++ * BILDIRIM_ARALIGI_MS,
+            )
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.N)
+    private fun bildirimiYenidenBagla(baglam: Context, kayit: StatusBarNotification) {
+        try {
+            val yonetici = baglam.getSystemService(NotificationManager::class.java) ?: return
+            val niyet = Intent(baglam, AnaAktivite::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val dokunus = PendingIntent.getActivity(
+                baglam,
+                kayit.id,
+                niyet,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val yeni = Notification.Builder.recoverBuilder(baglam, kayit.notification)
+                .setContentIntent(dokunus)
+                .setOnlyAlertOnce(true)
+                .build()
+            yonetici.notify(kayit.tag, kayit.id, yeni)
+        } catch (e: Exception) {
+            // Bu bildirim yeniden kurulamadı: eskisi olduğu gibi kalır.
         }
     }
 

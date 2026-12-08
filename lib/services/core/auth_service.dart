@@ -143,6 +143,10 @@ class AuthService {
 
   /* ============== API: Login (Token üret) ============== */
   static Future<Roller> loginUser(KullaniciProfilModel kp) async {
+    // Token alınamazsa cihaz önceki profilde kalmalı (menü başlığı, rol,
+    // açılıştaki yönlendirme); bu yüzden önceki kayıt saklanır.
+    final oncekiProfil = await StorageService.profilKaydiniOku();
+
     // 1) Profil & user sakla (gruplar alanı geriye uyum için tek öğeli liste: rol)
     await StorageService.saveProfileData(
       uye: kp.uye != null ? jsonEncode(kp.uye!.toJson()) : null,
@@ -168,16 +172,26 @@ class AuthService {
       payload['antrenor_id'] = kp.antrenor?.id;
     }
 
-    final ApiResult<TokenModel> res = await ApiClient.postParsed<TokenModel>(
-      createToken,
-      payload,
-      (j) => TokenModel.fromMap(j),
-      auth: true,
-    );
-
-    final token = res.data;
-    if (token == null) {
-      throw ApiException('TOKEN_PARSE', 'Token parse edilemedi.');
+    final TokenModel token;
+    try {
+      final ApiResult<TokenModel> res = await ApiClient.postParsed<TokenModel>(
+        createToken,
+        payload,
+        (j) => TokenModel.fromMap(j),
+        auth: true,
+      );
+      final gelen = res.data;
+      if (gelen == null) {
+        throw ApiException('TOKEN_PARSE', 'Token parse edilemedi.');
+      }
+      token = gelen;
+    } catch (_) {
+      try {
+        await StorageService.profilKaydiniGeriYaz(oncekiProfil);
+      } catch (_) {
+        // Geri yazılamazsa asıl hata yine kullanıcıya gösterilir.
+      }
+      rethrow;
     }
 
     // 3) Token sakla
@@ -187,7 +201,7 @@ class AuthService {
     );
 
     // Menü başlığı ve özel gün ikonu giriş başarılınca yeni profile geçer;
-    // token alınamazsa kullanıcı eski ekranlarda kalır, başlık da eskisi.
+    // token alınamazsa profil kaydı yukarıda eskisine döndü, başlık da eskisi.
     await AktifIsletme.yukle();
     unawaited(UygulamaIkonuServisi.guncelle());
 

@@ -14,6 +14,7 @@ import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/fcm_service.dart';
 import 'package:fitcall/services/core/izin_durumu.dart';
 import 'package:fitcall/services/core/storage_service.dart';
+import 'package:fitcall/services/core/uygulama_ikonu.dart';
 import 'package:fitcall/services/notification/notification_service.dart';
 import 'package:fitcall/services/notification/notification_router.dart';
 import 'package:fitcall/main.dart';
@@ -101,9 +102,10 @@ class _NotificationPageState extends State<NotificationPage> {
                   child: const Text('Daha Sonra'),
                 ),
                 TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context);
-                    openAppSettings();
+                    await UygulamaIkonuServisi.disEkranAcilacak();
+                    await openAppSettings();
                   },
                   child: const Text('Ayarlara Git'),
                 ),

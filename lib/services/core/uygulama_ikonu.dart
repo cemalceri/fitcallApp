@@ -75,6 +75,11 @@ class UygulamaIkonuServisi {
   static bool _calisiyor = false;
   static bool _tekrarIstendi = false;
 
+  /// Native yanıt hiç gelmezse (iOS tamamlanma bildirimi) servis
+  /// kilitlenmesin diye bekleme sınırı; sonraki çağrılar yine çalışır.
+  @visibleForTesting
+  static Duration yanitSuresi = const Duration(seconds: 15);
+
   /// Bugünün ikonunu hesaplayıp native tarafa bildirir. Native taraf ikon
   /// zaten oysa hiçbir şey yapmaz (iOS uyarısı her açılışta çıkmaz).
   /// Açılışta, uygulamaya dönüşte, girişte, profil listesi tazelenince ve
@@ -108,10 +113,25 @@ class UygulamaIkonuServisi {
         await StorageService.uyeProfilBilgileriniGetir(),
       );
       final ikon = bugununIkonu(simdiKulup(), tarihler);
-      await _kanal.invokeMethod<bool>('ayarla', {'ad': ikon.yerelAd});
+      await _kanal
+          .invokeMethod<bool>('ayarla', {'ad': ikon.yerelAd})
+          .timeout(yanitSuresi);
     } catch (_) {
       // Desteklemeyen cihaz ya da geliştirme derlemesi (Android'de alias'lar
       // yalnız release'te): ikon olduğu gibi kalır.
+    }
+  }
+
+  /// Android'de uygulamanın kendi etkinliğinden geçmeden açılan bir dış
+  /// ekrandan (ör. `openAppSettings`, uygulama bağlamıyla açılıyor) hemen
+  /// önce çağrılır. Native taraf o ekrandan dönülene kadar ikonu değiştirmez;
+  /// değiştirseydi görev kapanır, kullanıcı geri dönünce ana ekrana düşerdi.
+  static Future<void> disEkranAcilacak() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _kanal.invokeMethod<bool>('disEkran');
+    } catch (_) {
+      // Geliştirme derlemesinde de kanal var; hata yalnız eski sürümde.
     }
   }
 }
