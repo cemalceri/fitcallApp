@@ -42,6 +42,32 @@ görüyor (tam ekran popup; kalıcı erişim Ayarlar › "Neler yeni").
    popup işe yaramıyor demektir; kararı tek sürüme değil birkaç sürüme bakarak
    ver.
 
+## 3.17.1 — 2026-12-18
+
+### Mağaza metni (tr-TR)
+
+`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (163 karakter); yalnız üye maddeleri.
+
+- Etkinlik süresince turnike girişi yalnız biletle yapılıyorsa uygulamadaki QR düğmesi pasif görünür, dokununca bilgi verir.
+- Hata düzeltmeleri ve iyileştirmeler.
+
+### "Neler yeni?" popup'ı
+
+Bu sürüm için blok yok: fark yalnız etkinlik süresince görünüyor, popup çıkmaz.
+
+### Yayın sırası (bu sürüme özel)
+
+1. Backend zaten canlı (Heroku v370, `getirUyeQrDurumu` ve ücretli etkinlik kuralları).
+2. Tag `v3.17.1` → doğrudan üretim. **25.12 Neon Tennis Party'den önce mağazada olmalı.**
+
+### Teknik
+
+- **Etkinlikte üye QR kapanışı.** Normal girişi kapalı aktif etkinlik süresince üyenin alt bardaki QR
+  düğmesi pasif (`KabukAltBar.merkezPasif`), dokununca sunucunun mesajı (`getirUyeQrDurumu`; açılışta ve
+  uygulamaya dönüşte sorulur, `uye_kabuk.dart`). Asıl kapatma sunucuda (turnike), eski sürümler de reddedilir.
+- **Ücretli etkinlik sayfası.** Sunucu `EVENT_UCRETLI` derse Etkinlik/Davet sayfası `EventUcretliGorunum`
+  gösterir (bilet kayıt formundan satılır, SMS ve e-postayla gelir); davet düğmesi yok.
+
 ## 3.17.0 — 2026-12-08
 
 ### Mağaza metni (tr-TR)
@@ -79,50 +105,3 @@ logosu). Yeni ikon yok (`auto_awesome_rounded`, `menu_rounded`).
   MIMARI.md "Business branding".
 - **Profil değiştirme.** Token alınamazsa açık profil kaydı (`uye_profil`, `gruplar`…) eskisine döner.
 - **iOS dili.** `CFBundleLocalizations` = tr, geliştirme bölgesi tr (App Store "Dil" alanı).
-
-## 3.16.0 — 2026-11-13
-
-### Mağaza metni (tr-TR)
-
-`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (371 karakter); yalnız üye maddeleri.
-
-- Bildirim tercihleri: Ayarlar'dan hangi bildirimleri alacağınızı seçin; kapattıklarınız Bildirimlerim'de yine durur.
-- Kullanıcı adınızı artık Ayarlar'dan değiştirebilirsiniz.
-- Android'de geri tuşu uygulamayı kapatmak yerine bir önceki sekmeye döner.
-- Yeni renk teması: Çivit (Ayarlar › Görünüm).
-- Rehber iyileştirmeleri, güçlendirilmiş güvenlik ve hata düzeltmeleri.
-
-### "Neler yeni?" popup'ı
-
-Backend `surum_notlari.json`'da 3.16.0 bloğu. Üye: bildirim tercihleri, kullanıcı adı, geri tuşu, Çivit.
-Antrenör: kullanıcı adı, geri tuşu, Çivit. Ofis: ders notları + aynı üç ortak madde. Yönetici: Ana Sayfa,
-Ekip, Raporlar, Ödeme onay bekliyor (ders notları ve ortak üç madde "Tümünü gör"de). Yeni ikon yok.
-
-### Yayın sırası (bu sürüme özel)
-
-1. Backend push + deploy (önce backend): yalnız `surum_notlari.json`; kod ve göçler (0108 dahil) zaten
-   canlı.
-2. Tag `v3.16.0` → doğrudan üretim.
-3. Mağazada canlı görülünce admin'den 3.16.0 sürüm notunun `yayinda`'sını aç (konfig kullanıcıda).
-4. Backend'deki ders iptal talebi uçları `min_destekli` 3.15.0'a çıkmadan silinmez: 3.13.1 ve 3.14.0
-   istemcileri bu uçları hâlâ çağırıyor.
-
-### Teknik
-
-- **Yönetici yeniden tasarım ve Ekip.** Ana Sayfa bugün bloğu + "Dikkat isteyenler", Raporlar dönem
-  özeti, Ekip (`7_yonetici/ekip/`), salt okunur "Ödeme onay bekliyor" (`7_yonetici/dekont/`; PDF
-  Android'de İndirilenler'e iner: `IndirmeService`, `fitcall/indirme` kanalı). Ciro → "Ders bedeli",
-  Tahsilat → "Tahsil edilen". Sunucu eskiyse ekranlar önceki görünüme düşer.
-- **Üye bildirim tercihleri.** Ayarlar › Bildirim tercihleri (yalnız üye ana hesabı); dört grup,
-  kapatılan grubun push'u gitmez (backend 0108, durum `ATLANDI`).
-- **Kullanıcı adı değiştirme** (tüm roller); "Beni hatırla" adı da güncellenir.
-- **Geri tuşu** (`SekmeGecmisi`): tüm kabuklarda bir önceki sekmeye döner, yoksa uygulama kapanır.
-- **Çivit teması** (`TakimTemasi.civit`).
-- **Ofis ders notları.** Ders yönetim sayfasında antrenör, yardımcı ve yönetici notları.
-- **Güvenlik/teknik.** Release derlemeleri `--obfuscate` (semboller Codemagic artifact'ında); App Check
-  token alınamayınca sebebi mobil loga yazılır (`Sayfa=AppCheckServisi`); FCM token yenilemesi oturum
-  yokken gönderilmez; KVKK metnine işlem güvenliği kategorisi.
-- **Rehber.** «Anladım» sonraki hedef yokken ilerlemez; ~20 rehber hedefi düzeltildi.
-- **Küçük işler.** Ders iptal ve üye borç alt sayfalarında çift tutamaç giderildi; profil başlıkları kısa
-  içerikte de tam kapanır (`KapanmaPayi`); antrenör takvim bloğu 1.3 yazı ölçeğinde bir saatlik dersi üç
-  satırla gösterir ("+N kişi daha" yer yoksa düşer).

@@ -41,6 +41,10 @@ class KabukAltBar extends StatelessWidget {
   final String merkezEtiket;
   final IconData merkezIkon;
 
+  /// Merkez buton pasif görünür (ör. etkinlik süresince üye QR'ı kapalı).
+  /// Dokunuş yine [onMerkez]'e gider: neden kapalı olduğunu söylemek çağıranın işi.
+  final bool merkezPasif;
+
   const KabukAltBar({
     super.key,
     required this.sekmeler,
@@ -49,6 +53,7 @@ class KabukAltBar extends StatelessWidget {
     required this.onMerkez,
     this.merkezEtiket = 'QR Giriş',
     this.merkezIkon = Icons.qr_code_rounded,
+    this.merkezPasif = false,
   });
 
   @override
@@ -76,6 +81,7 @@ class KabukAltBar extends StatelessWidget {
               _MerkezButon(
                 etiket: merkezEtiket,
                 ikon: merkezIkon,
+                pasif: merkezPasif,
                 onTap: () {
                   HapticFeedback.lightImpact();
                   onMerkez();
@@ -176,11 +182,13 @@ class _Sekme extends StatelessWidget {
 class _MerkezButon extends StatelessWidget {
   final String etiket;
   final IconData ikon;
+  final bool pasif;
   final VoidCallback onTap;
 
   const _MerkezButon({
     required this.etiket,
     required this.ikon,
+    required this.pasif,
     required this.onTap,
   });
 
@@ -191,6 +199,7 @@ class _MerkezButon extends StatelessWidget {
       child: Semantics(
         button: true,
         label: etiket,
+        hint: pasif ? 'Şu an kapalı' : null,
         // Dokunma alanı yalnız 38 dp'lik iç daire değil, tüm sütun (halka ve
         // etiket dahil); iç daire dokununca dalgalanmayı çizer.
         child: GestureDetector(
@@ -205,38 +214,44 @@ class _MerkezButon extends StatelessWidget {
               children: [
                 // Uygulamadaki tek gradyanlı kontrol: halka ikinci takım
                 // renginin şeridi, içi QR gradyanı. İkon rengi temadan gelir
-                // (her temada en az 3:1 — kontrast testi).
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: gecis.serit,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    // Halka ile gradyan arasındaki bar rengi boşluk. Kenarlık
-                    // (border) çocuğu içeri itmediği için dolgu + boşluk kullanılır;
-                    // yoksa Ink gradyanı boşluğun üstüne boyanıyordu.
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: gecis.altBar,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              gradient: gecis.qr,
-                              shape: BoxShape.circle,
-                            ),
-                            child: InkWell(
-                              onTap: onTap,
-                              customBorder: const CircleBorder(),
-                              child: SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: Icon(ikon, color: gecis.onQr, size: 21),
+                // (her temada en az 3:1 — kontrast testi). Pasifken soluk.
+                Opacity(
+                  opacity: pasif ? 0.4 : 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: gecis.serit,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      // Halka ile gradyan arasındaki bar rengi boşluk. Kenarlık
+                      // (border) çocuğu içeri itmediği için dolgu + boşluk kullanılır;
+                      // yoksa Ink gradyanı boşluğun üstüne boyanıyordu.
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: gecis.altBar,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                gradient: gecis.qr,
+                                shape: BoxShape.circle,
+                              ),
+                              child: InkWell(
+                                onTap: onTap,
+                                customBorder: const CircleBorder(),
+                                child: SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: Icon(
+                                      pasif ? Icons.qr_code_2_rounded : ikon,
+                                      color: gecis.onQr,
+                                      size: 21),
+                                ),
                               ),
                             ),
                           ),

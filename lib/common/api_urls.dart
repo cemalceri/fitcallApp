@@ -69,8 +69,7 @@ const String isletmeBasvurulariUrl = "$baseUrl/isletmeBasvurulari";
 const String isletmeBasvurUrl = "$baseUrl/isletmeBasvur";
 // Üye bildirim tercihleri (backend api/uye/bildirim_tercihi.py; yalnız ana hesap)
 const String uyeBildirimTercihleriUrl = "$baseUrl/uyeBildirimTercihleri";
-const String uyeBildirimTercihiKaydetUrl =
-    "$baseUrl/uyeBildirimTercihiKaydet";
+const String uyeBildirimTercihiKaydetUrl = "$baseUrl/uyeBildirimTercihiKaydet";
 const String uyeTalepOneriCevapUrl = "$baseUrl/uyeTalepOneriCevap";
 const String antrenorTalepSorulariUrl = "$baseUrl/antrenorTalepSorulari";
 const String antrenorTalepCevapUrl = "$baseUrl/antrenorTalepCevap";
@@ -120,6 +119,7 @@ String silEventMisafirPass = "$baseUrl/silEventMisafirPass";
 
 // =================== TESİS QR ===================
 String getirTesisSelfPass = "$baseUrl/getirTesisSelfPass";
+String getirUyeQrDurumu = "$baseUrl/getirUyeQrDurumu";
 String listeleTesisMisafirPass = "$baseUrl/listeleTesisMisafirPass";
 String olusturTesisMisafirPass = "$baseUrl/olusturTesisMisafirPass";
 String silTesisMisafirPass = "$baseUrl/silTesisMisafirPass";

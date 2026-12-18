@@ -15,6 +15,7 @@ import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/screens/1_common/widgets/kimlik_yuzeyi.dart';
 import 'package:fitcall/screens/1_common/widgets/qr_kod_gorseli.dart';
 import 'package:fitcall/screens/1_common/widgets/yikici_buton.dart';
+import 'package:fitcall/screens/1_common/widgets/bos_durum.dart';
 import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/api_result.dart';
@@ -43,6 +44,10 @@ class _EventQrPageState extends State<EventQrPage>
   List<GecisModel> _davetliler = [];
   bool _yukleniyor = true;
   String? _hata;
+
+  /// Ücretli etkinlikte sunucunun mesajı (EVENT_UCRETLI): bilet kayıt
+  /// formundan satılır, uygulamadan bilet/davet üretilmez.
+  String? _ucretliMesaj;
 
   final ScrollController _guestCtrl = ScrollController();
   late AnimationController _pulseController;
@@ -74,6 +79,7 @@ class _EventQrPageState extends State<EventQrPage>
     setState(() {
       _yukleniyor = true;
       _hata = null;
+      _ucretliMesaj = null;
     });
     try {
       final ApiResult<EventModel?> evRes =
@@ -94,6 +100,18 @@ class _EventQrPageState extends State<EventQrPage>
         final spRes =
             await QrCodeApiService.getirEventSelfPassApi(userId: widget.userId);
         sp = spRes.data;
+      } on ApiException catch (e) {
+        if (e.code == 'EVENT_UCRETLI') {
+          setState(() {
+            _event = ev;
+            _selfPass = null;
+            _davetliler = [];
+            _ucretliMesaj = e.message;
+            _yukleniyor = false;
+          });
+          return;
+        }
+        sp = null;
       } catch (_) {
         sp = null;
       }
@@ -346,6 +364,23 @@ Bu QR kod ile etkinliğe giriş yapabilirsiniz.
     }
 
     final ev = _event!;
+    if (_ucretliMesaj != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildAppBar(colorScheme),
+              Expanded(
+                child: EventUcretliGorunum(
+                  etkinlikAdi: ev.ad,
+                  mesaj: _ucretliMesaj!,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final sp = _selfPass;
     final bool kotaVar = ev.maxMisafirKisiBasi != null;
     final int davetSayisi = _davetliler.length;
@@ -772,6 +807,29 @@ Bu QR kod ile etkinliğe giriş yapabilirsiniz.
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
+    );
+  }
+}
+
+/// Ücretli etkinlikte Davet sayfasının görünümü: bilet uygulamadan değil
+/// kayıt formundan alınır; davet düğmesi yok.
+class EventUcretliGorunum extends StatelessWidget {
+  final String etkinlikAdi;
+  final String mesaj;
+
+  const EventUcretliGorunum({
+    super.key,
+    required this.etkinlikAdi,
+    required this.mesaj,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BosDurum(
+      ikon: Icons.confirmation_number_outlined,
+      baslik: etkinlikAdi,
+      aciklama:
+          '$mesaj\nÖdemeden sonra biletiniz SMS ve e-postayla gönderilir.',
     );
   }
 }

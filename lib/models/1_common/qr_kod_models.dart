@@ -48,3 +48,23 @@ class QrKodVerifyResponse {
   @override
   String toString() => jsonEncode(toJson());
 }
+
+/// Üyenin uygulama QR'ının açık olup olmadığı (`getirUyeQrDurumu`).
+///
+/// Bilet gerektiren bir etkinlik sürerken sunucu üyelerin tesis QR'ını ve
+/// misafir QR'ını kapatır; `mesaj` o sırada kullanıcıya gösterilecek metindir.
+class UyeQrDurumu {
+  final bool acik;
+  final String? mesaj;
+
+  const UyeQrDurumu({required this.acik, this.mesaj});
+
+  factory UyeQrDurumu.fromJson(Map<String, dynamic> json) {
+    final mesaj = json['mesaj'];
+    return UyeQrDurumu(
+      // Alan gelmezse açık say: kapatmanın asıl denetimi sunucuda.
+      acik: json['acik'] != false,
+      mesaj: mesaj is String && mesaj.isNotEmpty ? mesaj : null,
+    );
+  }
+}

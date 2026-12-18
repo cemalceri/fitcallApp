@@ -10,6 +10,7 @@ import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
 import 'package:fitcall/screens/1_common/widgets/kabuk_alt_bar.dart';
 import 'package:fitcall/screens/1_common/widgets/kabuk_menusu.dart';
 import 'package:fitcall/screens/1_common/widgets/sekme_gecmisi.dart';
+import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 import 'package:fitcall/screens/2_uye/home/uye_home_page.dart';
 import 'package:fitcall/screens/2_uye/home/widgets/uye_drawer.dart';
 import 'package:fitcall/screens/2_uye/profil/profil_page.dart';
@@ -42,7 +43,7 @@ class UyeKabuk extends StatefulWidget {
   State<UyeKabuk> createState() => _UyeKabukState();
 }
 
-class _UyeKabukState extends State<UyeKabuk> {
+class _UyeKabukState extends State<UyeKabuk> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   late int _aktif = widget.baslangicSekmesi;
@@ -54,6 +55,11 @@ class _UyeKabukState extends State<UyeKabuk> {
   String _uyeAdi = '';
   int? _userId;
   EventModel? _aktifEvent;
+
+  /// Doluysa uygulama QR'ı kapalı (bilet gerektiren etkinlik sürüyor): alt
+  /// bardaki QR butonu pasif görünür, dokununca bu mesaj gösterilir. Asıl
+  /// kapatma sunucuda; bu yalnız görünüm, eski sürümler de turnikede reddedilir.
+  String? _qrKapaliMesaji;
 
   /// Ana hesap mı — cihazdaki profilden asenkron okunuyor, bilinene kadar
   /// null. Varsayılan `true` olduğunda alt profil ilk karelerde Hareketler /
@@ -69,12 +75,51 @@ class _UyeKabukState extends State<UyeKabuk> {
   void initState() {
     super.initState();
     _acilanlar.add(_aktif);
+    WidgetsBinding.instance.addObserver(this);
     _anaHesapKontrol();
     _menuBilgileriniYukle();
+    _qrDurumuKontrol();
     // Doğum günü / popup duyurusu — açılış başına en fazla bir tane.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) AcilisPopuplari.calistir(context);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Etkinlik başlarken uygulama arka planda açık kalmış olabilir.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _qrDurumuKontrol();
+  }
+
+  Future<void> _qrDurumuKontrol() async {
+    try {
+      final sonuc = await QrCodeApiService.getirUyeQrDurumuApi();
+      final durum = sonuc.data;
+      if (!mounted || durum == null) return;
+      setState(() => _qrKapaliMesaji =
+          durum.acik ? null : (durum.mesaj ?? _varsayilanQrKapaliMesaji));
+    } catch (_) {
+      // Okunamazsa buton açık kalır; QR sayfası sunucunun mesajını gösterir.
+    }
+  }
+
+  static const _varsayilanQrKapaliMesaji =
+      'Etkinlik süresince turnike geçişleri mobil uygulamaya kapalıdır.';
+
+  void _qrAc() {
+    final mesaj = _qrKapaliMesaji;
+    if (mesaj != null) {
+      ShowMessage.warning(context, mesaj, duration: const Duration(seconds: 5));
+      _qrDurumuKontrol(); // etkinlik bitmişse buton açılsın
+      return;
+    }
+    Navigator.pushNamed(context, routeEnums[SayfaAdi.qrKodKayit]!);
   }
 
   Future<void> _menuBilgileriniYukle() async {
@@ -171,12 +216,12 @@ class _UyeKabukState extends State<UyeKabuk> {
           ),
         ),
         bottomNavigationBar: OgrenmeHedefi(
-            id: Hedef.uyeAltBar,
-            child: KabukAltBar(
+          id: Hedef.uyeAltBar,
+          child: KabukAltBar(
             aktifIndeks: _aktif,
             onSekme: _sekmeyeGec,
-            onMerkez: () =>
-                Navigator.pushNamed(context, routeEnums[SayfaAdi.qrKodKayit]!),
+            onMerkez: _qrAc,
+            merkezPasif: _qrKapaliMesaji != null,
             sekmeler: const [
               KabukSekmesi(
                 ikon: Icons.home_outlined,

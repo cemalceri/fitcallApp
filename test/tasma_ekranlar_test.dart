@@ -88,6 +88,7 @@ import 'package:fitcall/screens/8_ofis/widgets/ofis_bottom_bar.dart';
 import 'package:fitcall/screens/8_ofis/widgets/ofis_drawer.dart';
 import 'package:fitcall/screens/2_uye/gecmis_dersler/widgets/gecmis_dersler_listesi.dart';
 import 'package:fitcall/screens/1_common/widgets/kabuk_alt_bar.dart';
+import 'package:fitcall/screens/1_common/event_qr_page.dart';
 import 'package:fitcall/screens/1_common/widgets/kabuk_menusu.dart';
 import 'package:fitcall/screens/2_uye/home/widgets/uye_odul_sayaci.dart';
 import 'package:fitcall/screens/2_uye/home/widgets/uye_ozet_serit.dart';
@@ -3181,6 +3182,43 @@ void main() {
               seciliIkon: Icons.person_rounded,
               etiket: 'Hesabım'),
         ],
+      ),
+    );
+
+    tasmaTesti(
+      'KabukAltBar (üye, QR pasif — etkinlik)',
+      () => KabukAltBar(
+        aktifIndeks: 0,
+        onSekme: (_) {},
+        onMerkez: () {},
+        merkezPasif: true,
+        sekmeler: const [
+          KabukSekmesi(
+              ikon: Icons.home_outlined,
+              seciliIkon: Icons.home_rounded,
+              etiket: 'Ana Sayfa'),
+          KabukSekmesi(
+              ikon: Icons.calendar_month_outlined,
+              seciliIkon: Icons.calendar_month_rounded,
+              etiket: 'Takvim'),
+          KabukSekmesi(
+              ikon: Icons.account_balance_wallet_outlined,
+              seciliIkon: Icons.account_balance_wallet_rounded,
+              etiket: 'Hareketler'),
+          KabukSekmesi(
+              ikon: Icons.person_outline_rounded,
+              seciliIkon: Icons.person_rounded,
+              etiket: 'Hesabım'),
+        ],
+      ),
+    );
+
+    tasmaTesti(
+      'EventUcretliGorunum (ücretli etkinlik, uzun ad)',
+      () => const EventUcretliGorunum(
+        etkinlikAdi: 'Binay Akademi Yılbaşı Turnuvası ve Gala Partisi 2026',
+        mesaj: 'Bu etkinliğin biletleri kayıt formundan satılır; '
+            'uygulamadan bilet oluşturulamaz.',
       ),
     );
 

@@ -37,6 +37,7 @@ const Set<String> okumaUclari = {
   'getDuyuruDetay',
   'getHaftalikDersBilgilerim',
   'getirEventAktif',
+  'getirUyeQrDurumu',
   'getMobilConfigs',
   'getMuhasebeOzet',
   'getMyMembers',

@@ -25,6 +25,21 @@ class QrCodeApiService {
     return <GecisModel>[];
   }
 
+  // ---------- ÜYE QR DURUMU ----------
+
+  /// Etkinlik süresince üyelerin uygulama QR'ı kapalı olabilir; alt bardaki
+  /// QR butonu buna göre pasif görünür.
+  static Future<ApiResult<UyeQrDurumu>> getirUyeQrDurumuApi() {
+    return ApiClient.postParsed<UyeQrDurumu>(
+      getirUyeQrDurumu,
+      const <String, dynamic>{},
+      (json) => json is Map
+          ? UyeQrDurumu.fromJson(Map<String, dynamic>.from(json))
+          : const UyeQrDurumu(acik: true),
+      auth: true,
+    );
+  }
+
   // ---------- EVENT ----------
 
   /// Aktif event’i getirir. (userId opsiyoneldir; backend vermeseniz de çalışır)

@@ -30,6 +30,14 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ## 🔴 Açık işler
 
+### 25.12 etkinliği öncesi: üye QR kapanışı (3.17.1, PR açık, 2026-12-18)
+- Etkinlik süresince üyenin alt bardaki QR butonu pasif, dokununca sunucunun mesajı (`getirUyeQrDurumu`;
+  `uye_kabuk.dart`, `KabukAltBar.merkezPasif`). Turnikede asıl kapatma sunucuda, eski sürümler de reddedilir.
+- **25.12'den önce mobil sürüm çıkmalı** (tag yalnız kullanıcının sözüyle). Backend canlı (Heroku v370)
+  (uç yoksa buton açık kalır, QR sayfası sunucunun kapalı mesajını gösterir).
+- Ücretli etkinlikte Etkinlik/Davet sayfası sunucunun `EVENT_UCRETLI` mesajını gösterir, davet düğmesi yok
+  (`EventUcretliGorunum`, `event_qr_page.dart`); bilet kayıt formundan satılır.
+
 ### 3.17.0 yayın sonrası (özel gün ikonu + işletme logosu)
 - Mağazada canlı görülünce admin'de 3.17.0 sürüm notunun `yayinda`'sı ve konfig (kullanıcı).
 - iOS (Swift kanalı + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`) yerelde derlenemedi: Codemagic
