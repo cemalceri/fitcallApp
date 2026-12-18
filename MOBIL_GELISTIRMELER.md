@@ -30,7 +30,7 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ## 🔴 Açık işler
 
-### 25.12 etkinliği öncesi: üye QR kapanışı (3.17.1, PR açık, 2026-12-18)
+### 25.12 etkinliği öncesi: üye QR kapanışı (v3.17.1 tag'lendi 2026-12-18; mağazada canlı olunca sil)
 - Etkinlik süresince üyenin alt bardaki QR butonu pasif, dokununca sunucunun mesajı (`getirUyeQrDurumu`;
   `uye_kabuk.dart`, `KabukAltBar.merkezPasif`). Turnikede asıl kapatma sunucuda, eski sürümler de reddedilir.
 - **25.12'den önce mobil sürüm çıkmalı** (tag yalnız kullanıcının sözüyle). Backend canlı (Heroku v370)
