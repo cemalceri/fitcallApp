@@ -6,6 +6,7 @@ import 'package:fitcall/models/1_common/duyuru_model.dart';
 import 'package:fitcall/screens/1_common/acilis_popup/widgets/dogum_gunu_popup.dart';
 import 'package:fitcall/screens/1_common/acilis_popup/widgets/duyuru_popup.dart';
 import 'package:fitcall/screens/1_common/acilis_popup/widgets/konfeti_patlamasi.dart';
+import 'package:fitcall/screens/1_common/widgets/baglantili_metin.dart';
 import 'package:fitcall/screens/1_common/widgets/duyuru_detay_sheet.dart';
 import 'package:fitcall/screens/1_common/widgets/duyuru_gorseli.dart';
 import 'package:fitcall/screens/1_common/widgets/duyuru_varsayilan_poster.dart';
@@ -116,6 +117,30 @@ void main() {
     });
   });
 
+  group('baglantilariAyir', () {
+    List<String> adresler(String m) => [
+          for (final p in baglantilariAyir(m))
+            if (p.adres != null) '${p.adres}'
+        ];
+
+    test('www ve https adresleri bulur, noktalamayı dışarıda bırakır', () {
+      expect(adresler('Kayıt: www.binay.fit/event/neon-tennis-party'),
+          ['https://www.binay.fit/event/neon-tennis-party']);
+      expect(adresler('Form (https://www.binay.fit/x?a=1&b=2). Bekleriz!'),
+          ['https://www.binay.fit/x?a=1&b=2']);
+      expect(adresler('A www.a.com, B www.b.com!'),
+          ['https://www.a.com', 'https://www.b.com']);
+    });
+
+    test('adres olmayan metin bağlantı olmaz, metin eksilmez', () {
+      for (final m in ['Kayıtlar ofiste.', 'www.', 'a@b.com', '19.30–00.30']) {
+        expect(adresler(m), isEmpty, reason: m);
+      }
+      const m = 'Önce\nwww.binay.fit/x. Sonra';
+      expect(baglantilariAyir(m).map((p) => p.metin).join(), m);
+    });
+  });
+
   group('DuyuruPopup', () {
     testWidgets('görselsiz duyuruda varsayılan poster ve iki buton',
         (tester) async {
@@ -137,6 +162,25 @@ void main() {
       await tester.tap(find.text('Tamam'));
       await tester.tap(find.byTooltip('Kapat'));
       expect((detay, kapat), (1, 2));
+    });
+
+    testWidgets('özetteki web adresi dokunulabilir', (tester) async {
+      await _ac(
+        tester,
+        DuyuruPopup(
+          duyuru: _duyuru(altBaslik: 'Kayıt: www.binay.fit/x'),
+          onKapat: () {},
+        ),
+      );
+      final dokunulan = <String>[];
+      tester
+          .widget<Text>(find.text('Kayıt: www.binay.fit/x'))
+          .textSpan!
+          .visitChildren((s) {
+        if (s is TextSpan && s.recognizer != null) dokunulan.add(s.text!);
+        return true;
+      });
+      expect(dokunulan, ['www.binay.fit/x']);
     });
 
     testWidgets('detay yoksa yalnız Tamam', (tester) async {

@@ -3491,6 +3491,20 @@ void main() {
       ),
     );
 
+    tasmaTesti(
+      'DuyuruDetaySheet (uzun web adresli)',
+      () => DuyuruDetaySheet(
+        duyuru: DuyuruModel.fromMap({
+          'id': 0,
+          'baslik': 'Neon Tennis Party · 25 Aralık Cuma',
+          'alt_baslik': 'Kayıt: www.binay.fit/event/neon-tennis-party',
+          'icerik': 'Kayıt ve detaylar:\n'
+              'https://www.binay.fit/event/cok-uzun-bir-etkinlik-adresi-ornegi',
+          'yayin_baslangic': '2026-10-01T09:00:00+03:00',
+        }),
+      ),
+    );
+
     // Ana sayfa şeridi: görsel üstte, başlık altta. Görselsiz (poster),
     // önemli ve çok resimli rozetlerle en kalabalık hâl.
     tasmaTesti(

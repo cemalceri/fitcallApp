@@ -2,6 +2,7 @@
 
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/models/1_common/duyuru_model.dart';
+import 'package:fitcall/screens/1_common/widgets/baglantili_metin.dart';
 import 'package:fitcall/screens/1_common/widgets/duyuru_gorseli.dart';
 import 'package:fitcall/services/core/acilis_popup_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,7 +123,7 @@ class DuyuruPopup extends StatelessWidget {
                         ),
                         if (ozet.isNotEmpty) ...[
                           const SizedBox(height: Bosluk.s),
-                          Text(
+                          BaglantiliMetin(
                             ozet,
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,

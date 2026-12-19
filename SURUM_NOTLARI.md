@@ -42,6 +42,30 @@ görüyor (tam ekran popup; kalıcı erişim Ayarlar › "Neler yeni").
    popup işe yaramıyor demektir; kararı tek sürüme değil birkaç sürüme bakarak
    ver.
 
+## 3.17.2 — 2026-12-19
+
+### Mağaza metni (tr-TR)
+
+`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (112 karakter); yalnız üye maddeleri.
+
+- Duyurulardaki web adreslerine dokunarak sayfayı doğrudan açabilirsiniz.
+- Hata düzeltmeleri ve iyileştirmeler.
+
+### "Neler yeni?" popup'ı
+
+Bu sürüm için blok yok: açılışta zaten Neon Tennis Party duyurusu çıkıyor.
+
+### Yayın sırası (bu sürüme özel)
+
+1. Backend değişikliği gerekmez.
+2. Tag `v3.17.2` → doğrudan üretim. **25.12 Neon Tennis Party'den önce mağazada olmalı.**
+
+### Teknik
+
+- **Duyuruda dokunulabilir adres.** Duyuru popup'ı ve detayındaki `www.` / `http(s)://` adresleri
+  `BaglantiliMetin` (`1_common/widgets/baglantili_metin.dart`) ile dış tarayıcıda açılır; cümle sonu noktalaması
+  adrese girmez, adres yoksa düz `Text` çizilir. Sunucu düz metin yollamaya devam eder, eski sürümlerde yazı kalır.
+
 ## 3.17.1 — 2026-12-18
 
 ### Mağaza metni (tr-TR)
@@ -67,41 +91,3 @@ Bu sürüm için blok yok: fark yalnız etkinlik süresince görünüyor, popup 
   uygulamaya dönüşte sorulur, `uye_kabuk.dart`). Asıl kapatma sunucuda (turnike), eski sürümler de reddedilir.
 - **Ücretli etkinlik sayfası.** Sunucu `EVENT_UCRETLI` derse Etkinlik/Davet sayfası `EventUcretliGorunum`
   gösterir (bilet kayıt formundan satılır, SMS ve e-postayla gelir); davet düğmesi yok.
-
-## 3.17.0 — 2026-12-08
-
-### Mağaza metni (tr-TR)
-
-`release_notes.json`'da `tr` ve `tr-TR` girdileri aynı (263 karakter); yalnız üye maddeleri.
-
-- Özel günlerde uygulama simgesi değişir: milli bayramlarda bayrak, 10 Kasım'da siyah kurdele, yılbaşında ve hesabınızdaki üyelerden birinin doğum gününde özel simge.
-- Profil seçiminde ve menüde işletmenizin logosu görünür.
-- Hata düzeltmeleri ve iyileştirmeler.
-
-### "Neler yeni?" popup'ı
-
-Backend `surum_notlari.json`'da 3.17.0 bloğu: dört role aynı iki madde (özel gün simgesi, menüde işletme
-logosu). Yeni ikon yok (`auto_awesome_rounded`, `menu_rounded`).
-
-### Yayın sırası (bu sürüme özel)
-
-1. Backend push + deploy (önce backend): yalnız `surum_notlari.json` + history; `isletme_logo` alanı zaten
-   canlı.
-2. Tag `v3.17.0` → doğrudan üretim.
-3. Mağazada canlı görülünce admin'den 3.17.0 sürüm notunun `yayinda`'sını aç (konfig kullanıcıda).
-4. iOS: ilk Codemagic derlemesi alternatif ikon ayarını ve Swift kanalını doğrular; telefonda tarihi
-   değiştirip ikonu ve sistem uyarısını dene.
-
-### Teknik
-
-- **İşletme logosu.** Profil listesi `isletme_logo` taşır (backend `b20ba84`); `IsletmeLogosu`
-  (`CachedNetworkImage`, yüklenemezse eski simge) profil seçiminde ve sol menü başlığında. Menü alt başlığı
-  işletme adı (`AktifIsletme`). Ana sayfa değişmedi.
-- **Özel gün uygulama ikonu.** `uygulama_ikonu.dart`: 10 Kasım > hesaba bağlı herhangi bir üyenin doğum
-  günü > milli bayram > yılbaşı. iOS alternatif ikon setleri + `AppDelegate` kanalı (her değişimde sistem
-  uyarısı). Android `activity-alias` (yalnız release); aktivite `AnaAktivite` oldu, varsayılan alias eski
-  `.MainActivity` adını korur. Geçiş kullanıcı gerçekten çıkınca: uygulamanın açtığı ekranlar ve ekran
-  kapanması beklenir, ekrandaki bildirimler `AnaAktivite`'ye bağlanıp yeniden yayınlanır. Ayrıntı
-  MIMARI.md "Business branding".
-- **Profil değiştirme.** Token alınamazsa açık profil kaydı (`uye_profil`, `gruplar`…) eskisine döner.
-- **iOS dili.** `CFBundleLocalizations` = tr, geliştirme bölgesi tr (App Store "Dil" alanı).

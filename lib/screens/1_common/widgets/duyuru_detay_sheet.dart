@@ -5,6 +5,7 @@ import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_hedefi.dart';
 import 'package:fitcall/models/1_common/duyuru_model.dart';
+import 'package:fitcall/screens/1_common/widgets/baglantili_metin.dart';
 import 'package:fitcall/screens/1_common/widgets/duyuru_varsayilan_poster.dart';
 import 'package:fitcall/services/api_result.dart';
 import 'package:fitcall/services/core/duyuru_api_service.dart';
@@ -189,7 +190,7 @@ class _DuyuruDetaySheetState extends State<DuyuruDetaySheet> {
 
                         if (duyuru.altBaslik.isNotEmpty) ...[
                           const SizedBox(height: Bosluk.s),
-                          Text(
+                          BaglantiliMetin(
                             duyuru.altBaslik,
                             style: metin.titleMedium?.copyWith(
                               color: cs.onSurfaceVariant,
@@ -202,7 +203,7 @@ class _DuyuruDetaySheetState extends State<DuyuruDetaySheet> {
                           const SizedBox(height: Bosluk.xl),
                           const Divider(),
                           const SizedBox(height: Bosluk.xl),
-                          Text(
+                          BaglantiliMetin(
                             duyuru.icerik,
                             style: metin.bodyLarge?.copyWith(height: 1.65),
                           ),

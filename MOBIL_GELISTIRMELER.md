@@ -6,12 +6,12 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ---
 
-## 📌 Şu anki durum (2026-12-08)
+## 📌 Şu anki durum (2026-12-19)
 
 | | |
 |---|---|
-| Mobil | **3.16.0+50** yayında (2026-11-13; yönetici yeniden tasarım, bildirim tercihleri, Çivit). **3.17.0+51** tag'lendi (2026-12-08; özel gün uygulama ikonu, işletme logosu). |
-| Testler | `flutter test` **5178 geçiyor** (2026-12-08), `flutter analyze` temiz; backend **1729 geçiyor** (yerel Postgres, 2026-11-05). |
+| Mobil | **3.17.1+52** yayında (2026-12-19; etkinlikte üye QR kapanışı, özel gün ikonu, işletme logosu). **3.17.2+53** tag'lendi (2026-12-19; duyuruda dokunulabilir web adresi). |
+| Testler | `flutter test` **5220 geçiyor** (2026-12-19), `flutter analyze` temiz; backend **1729 geçiyor** (yerel Postgres, 2026-11-05). |
 | Backend | Heroku `master` ile aynı (v366 `3df94e9`, 2026-12-08; göçler 0114'e kadar canlı). |
 | Mağaza | 3.13.0 mağaza metni yalnız 3.12.0'dan sonraki üye yenilikleri. Mağaza görselleri yenilenmedi (kullanıcı kararı 2026-10-20, turuncu tonu değişti — 2.3.3 riski kabul). |
 
@@ -30,13 +30,9 @@ de, tarihli). Bir iş bitince buradan silinir, history.md'ye girer.
 
 ## 🔴 Açık işler
 
-### 25.12 etkinliği öncesi: üye QR kapanışı (v3.17.1 tag'lendi 2026-12-18; mağazada canlı olunca sil)
-- Etkinlik süresince üyenin alt bardaki QR butonu pasif, dokununca sunucunun mesajı (`getirUyeQrDurumu`;
-  `uye_kabuk.dart`, `KabukAltBar.merkezPasif`). Turnikede asıl kapatma sunucuda, eski sürümler de reddedilir.
-- **25.12'den önce mobil sürüm çıkmalı** (tag yalnız kullanıcının sözüyle). Backend canlı (Heroku v370)
-  (uç yoksa buton açık kalır, QR sayfası sunucunun kapalı mesajını gösterir).
-- Ücretli etkinlikte Etkinlik/Davet sayfası sunucunun `EVENT_UCRETLI` mesajını gösterir, davet düğmesi yok
-  (`EventUcretliGorunum`, `event_qr_page.dart`); bilet kayıt formundan satılır.
+### 3.17.2 yayın sonrası (v3.17.2 tag'lendi 2026-12-19)
+- 25.12'den önce mağazada canlı mı bak; telefonda Neon Tennis Party duyurusundaki adrese dokunup kayıt
+  sayfasının açıldığını dene. Canlı olunca sil.
 
 ### 3.17.0 yayın sonrası (özel gün ikonu + işletme logosu)
 - Mağazada canlı görülünce admin'de 3.17.0 sürüm notunun `yayinda`'sı ve konfig (kullanıcı).
