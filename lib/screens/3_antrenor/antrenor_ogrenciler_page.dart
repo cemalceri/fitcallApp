@@ -2,6 +2,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:fitcall/common/arama.dart';
 import 'package:fitcall/models/2_uye/uye_model.dart';
 import 'package:fitcall/common/routes.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
@@ -88,10 +89,8 @@ class _AntrenorOgrencilerPageState extends State<AntrenorOgrencilerPage> {
   void _filterStudents() {
     setState(() {
       filteredStudents = students.where((student) {
-        final matchesSearch = searchQuery.isEmpty ||
-            '${student.adi} ${student.soyadi}'
-                .toLowerCase()
-                .contains(searchQuery.toLowerCase());
+        final matchesSearch = aramaAnahtari('${student.adi} ${student.soyadi}')
+            .contains(aramaAnahtari(searchQuery));
         final matchesSeviye =
             selectedSeviye == null || student.seviyeRengi == selectedSeviye;
         return matchesSearch && matchesSeviye;

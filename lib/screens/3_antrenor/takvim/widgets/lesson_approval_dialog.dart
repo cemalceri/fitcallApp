@@ -15,6 +15,7 @@ import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/etkinlik/takvim_service.dart';
 import 'package:fitcall/services/uye/uye_api_service.dart';
 import 'package:fitcall/screens/1_common/widgets/alt_sayfa.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'takvim_constants.dart';
@@ -78,6 +79,10 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
   bool _isSaving = false;
   bool _isLoading = true;
 
+  /// Katılımcılar gelmedi: form açılmaz. Boş listeyle kaydedilirse sunucu
+  /// girilmiş misafirleri ve karar bekleyen plan dışı kayıtları siliyor.
+  bool _yuklemeHatasi = false;
+
   // Mevcut katılım verisi (backend'den)
   DersKatilimDto? _katilimData;
 
@@ -125,6 +130,14 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
     super.dispose();
   }
 
+  Future<void> _tekrarDene() {
+    setState(() {
+      _isLoading = true;
+      _yuklemeHatasi = false;
+    });
+    return _loadKatilim();
+  }
+
   Future<void> _loadKatilim() async {
     try {
       final res =
@@ -135,6 +148,7 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
       setState(() {
         _katilimData = data;
         _isLoading = false;
+        _yuklemeHatasi = data == null;
 
         // Mevcut katılımları map'e koy
         if (data != null) {
@@ -159,8 +173,10 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
-      ShowMessage.error(context, 'Katılım bilgisi yüklenemedi');
+      setState(() {
+        _isLoading = false;
+        _yuklemeHatasi = true;
+      });
     }
   }
 
@@ -180,7 +196,9 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
       child: Builder(
         builder: (context) => _isLoading
             ? _buildLoadingView()
-            : _kilitli
+            : _yuklemeHatasi
+                ? _buildHataView()
+                : _kilitli
                 ? _buildKilitliView()
                 : _detayAcik
                     ? _buildFormView()
@@ -194,6 +212,16 @@ class _LessonApprovalDialogState extends State<LessonApprovalDialog> {
   /* -------------------------------------------------------------------------- */
 
   Widget _buildLoadingView() => const DersOnayYukleniyor();
+
+  // Dıştaki kaydırma, BosDurum'un alt sayfayı tam boya uzatmasını önler.
+  Widget _buildHataView() => SingleChildScrollView(
+        child: YuklemeHatasi(
+          baslik: 'Katılımcılar yüklenemedi',
+          aciklama: 'Yoklama bu liste olmadan kaydedilemez. '
+              'Bağlantını kontrol edip tekrar dene.',
+          onTekrar: _tekrarDene,
+        ),
+      );
 
   /* -------------------------------------------------------------------------- */
   /*                              KİLİTLİ VIEW                                  */

@@ -44,6 +44,10 @@ class _PlanDisiUyeSecimSheetState extends State<PlanDisiUyeSecimSheet> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final res = await UyeApiService.getAktifUyeler();
       if (!mounted) return;
@@ -51,7 +55,9 @@ class _PlanDisiUyeSecimSheetState extends State<PlanDisiUyeSecimSheet> {
         _all = (res.data ?? [])
             .where((u) => !widget.haricUyeIds.contains(u.id))
             .toList();
-        _filtered = _all;
+        // Yeniden denemede arama kutusu dolu olabilir.
+        final q = _searchCtrl.text.trim();
+        _filtered = _all.where((u) => u.matches(q)).toList();
         _isLoading = false;
       });
     } catch (e) {
@@ -150,7 +156,13 @@ class _PlanDisiUyeSecimSheetState extends State<PlanDisiUyeSecimSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          Expanded(child: _buildListContent()),
+          // Kutunun zemini dokunma efektini örtmesin.
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: _buildListContent(),
+            ),
+          ),
         ],
       ),
     );

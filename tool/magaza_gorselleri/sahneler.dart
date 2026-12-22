@@ -59,7 +59,7 @@ List<Map<String, Object?>> uyeHaftalikDersler() => [
     ];
 
 final Map<String, ApiYaniti> uyeAnaSayfaApi = {
-  'getHaftalikDersBilgilerim': (_, __) => uyeHaftalikDersler(),
+  'getUyeDersProgrami': (_, __) => uyeHaftalikDersler(),
   'getUyeHomeOzet': (_, __) => {
         'ozet': {'bakiye': 0, 'kalan_paket_hak': 2, 'aktif_telafi': 1},
         // Metinler backend'in ürettiği kartlarla aynı (api/uye/uye_home_ozet.py).

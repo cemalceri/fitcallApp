@@ -45,6 +45,9 @@ class UyeModel {
   final String? babaMeslek;
   final int user;
   final int? sorumluHoca;
+
+  /// Sorumlu hocanın ad soyadı; giriş yanıtında gelir ([sorumluHoca] yalnız id).
+  final String? sorumluHocaAdi;
   final String? okul;
   final List<String> gunler;
   final List<String> saatler;
@@ -91,6 +94,7 @@ class UyeModel {
     this.babaMeslek,
     required this.user,
     this.sorumluHoca,
+    this.sorumluHocaAdi,
     this.okul,
     required this.gunler,
     required this.saatler,
@@ -154,6 +158,7 @@ class UyeModel {
       babaMeslek: json['baba_meslek']?.toString(),
       user: json['user'] ?? 0,
       sorumluHoca: json['sorumlu_hoca'],
+      sorumluHocaAdi: json['sorumlu_hoca_adi'],
       okul: json['okul']?.toString(),
       gunler: json['gunler'] != null ? List<String>.from(json['gunler']) : [],
       saatler:
@@ -203,6 +208,7 @@ class UyeModel {
       'baba_meslek': babaMeslek,
       'user': user,
       'sorumlu_hoca': sorumluHoca,
+      'sorumlu_hoca_adi': sorumluHocaAdi,
       'okul': okul,
       'gunler': gunler,
       'saatler': saatler,

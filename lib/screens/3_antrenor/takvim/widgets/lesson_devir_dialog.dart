@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:fitcall/common/arama.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_hedefi.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
 import 'package:fitcall/models/3_antrenor/ders_devir_talebi_model.dart';
@@ -664,11 +665,11 @@ class _AntrenorSecimSheetState extends State<_AntrenorSecimSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final aramaLower = _aramaText.trim().toLowerCase();
-    final filtreli = aramaLower.isEmpty
+    final aranan = aramaAnahtari(_aramaText);
+    final filtreli = aranan.isEmpty
         ? widget.adaylar
         : widget.adaylar
-            .where((a) => a.adSoyad.toLowerCase().contains(aramaLower))
+            .where((a) => aramaAnahtari(a.adSoyad).contains(aranan))
             .toList();
     // Rehber: devralabilen ilk hoca parlar.
     final ilkUygun = filtreli.where((x) => x.devralabilirMi).firstOrNull;

@@ -35,6 +35,10 @@ class _DerslerPageState extends State<DerslerPage> {
   DateTime _secilenTarih = simdiKulup();
   String _filtre = 'tumu';
 
+  /// Her yüklemede artar; gün ya da süzgeç hızlı değişince geç gelen eski
+  /// yanıt yenisinin üstüne yazmasın.
+  int _istekNo = 0;
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +46,7 @@ class _DerslerPageState extends State<DerslerPage> {
   }
 
   Future<void> _loadData() async {
+    final no = ++_istekNo;
     setState(() {
       _loading = true;
       _errorMessage = null;
@@ -52,21 +57,21 @@ class _DerslerPageState extends State<DerslerPage> {
         tarih: _secilenTarih,
         filtre: _filtre,
       );
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _data = result.data;
           _loading = false;
         });
       }
     } on ApiException catch (e) {
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _errorMessage = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _errorMessage = 'Veriler yüklenirken bir hata oluştu.';
           _loading = false;

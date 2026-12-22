@@ -300,6 +300,17 @@ void main() {
       return kayit;
     }
 
+    testWidgets('binlik noktalı tutar bin olarak gider', (tester) async {
+      final kayit = await ac(tester);
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Tutar'), '1.500');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Açıklama'), 'Deneme dersi');
+      await tester.tap(find.text('Kararı kaydet'));
+      await tester.pump();
+      expect(double.parse(kayit.single.tutar!), 1500);
+    });
+
     testWidgets('borçta tutar ve açıklama zorunlu', (tester) async {
       final kayit = await ac(tester);
       await tester.tap(find.text('Kararı kaydet'));

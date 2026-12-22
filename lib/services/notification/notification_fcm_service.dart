@@ -22,7 +22,8 @@ class NotificationFCMService {
   NotificationFCMService._();
   static final NotificationFCMService instance = NotificationFCMService._();
 
-  final _messaging = FirebaseMessaging.instance;
+  // Kullanılınca alınır: servis, Firebase kurulmadan (testte) da kurulabilsin.
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   final _localNotifications = FlutterLocalNotificationsPlugin();
 
   /// Login sayfasının auto-login tetiklemesini yönetmek için.
@@ -42,6 +43,10 @@ class NotificationFCMService {
   Future<void> initialize() async {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     await _requestPermission();
+    // iOS uygulama açıkken gelen bildirimi bu ayar olmadan hiç göstermez;
+    // Android'de etkisiz (orada showNotification gösterir).
+    await _messaging.setForegroundNotificationPresentationOptions(
+        alert: true, badge: true, sound: true);
     await setupFlutterNotifications();
     await _cacheInitialMessage();
     _setupMessageHandlers();

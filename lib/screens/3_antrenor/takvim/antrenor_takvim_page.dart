@@ -14,7 +14,6 @@ import 'package:fitcall/screens/1_common/widgets/spinner_widgets.dart';
 import 'package:fitcall/screens/3_antrenor/takvim/widgets/cancelled_lesson_info_dialog.dart';
 import 'package:fitcall/screens/3_antrenor/takvim/widgets/future_lesson_detail_dialog.dart';
 import 'package:fitcall/services/antrenor/antrenor_api_service.dart';
-import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/storage_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +22,7 @@ import 'package:fitcall/screens/1_common/takvim/takvim_ajanda.dart';
 import 'package:fitcall/screens/1_common/takvim/takvim_zaman_cizelgesi.dart';
 import 'package:fitcall/screens/1_common/widgets/alt_sayfa.dart';
 import 'widgets/takvim_constants.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'widgets/lesson_approval_dialog.dart';
 import 'widgets/lesson_block.dart';
 import 'widgets/lesson_devir_dialog.dart';
@@ -40,6 +40,14 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
   DateTime _selectedDay = simdiKulup();
 
   final Set<DateTime> _yuklenenGunler = {};
+
+  /// Süren gün istekleri: aynı gün ikinci kez istenirse yenisi açılmaz,
+  /// süren beklenir (bildirimden bugünün dersine gelince de liste hazır olur).
+  final Map<DateTime, Future<void>> _surenGunler = {};
+
+  /// Yüklenemeyen gün -> mesaj. Gün yüklenmiş sayılmaz; yeniden açılınca
+  /// tekrar istenir.
+  final Map<DateTime, String> _hataliGunler = {};
   final Map<DateTime, List<EtkinlikModel>> _gunlukDersler = {};
   final Map<DateTime, int> _gunlukDersSayilari = {};
 
@@ -95,10 +103,14 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
   }
 
   /* ------------------------------- API ------------------------------------ */
-  Future<void> _loadDay(DateTime day00) async {
-    if (_yuklenenGunler.contains(day00)) return;
-    _yuklenenGunler.add(day00);
+  Future<void> _loadDay(DateTime day00) {
+    if (_yuklenenGunler.contains(day00)) return Future.value();
+    return _surenGunler[day00] ??= _gunuIste(day00).whenComplete(() {
+      _surenGunler.remove(day00);
+    });
+  }
 
+  Future<void> _gunuIste(DateTime day00) async {
     final start = day00;
 
     try {
@@ -117,22 +129,48 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
 
       _gunlukDersler[day00] = dersler;
       _gunlukDersSayilari[day00] = dersler.where((d) => !d.iptalMi).length;
-    } on ApiException catch (e) {
-      if (mounted) ShowMessage.error(context, e.message);
+      _yuklenenGunler.add(day00);
+      _hataliGunler.remove(day00);
     } catch (e) {
-      if (mounted) ShowMessage.error(context, 'Takvim alınamadı: $e');
+      _hataliGunler[day00] = YuklemeHatasi.mesaj(e);
     }
+  }
+
+  /// Odaktaki haftanın yedi günü (saat 00:00).
+  List<DateTime> _haftaGunleri() {
+    final basla = TimeUtils.getWeekStart(_focusedDay);
+    return [
+      for (var i = 0; i < 7; i++)
+        TimeUtils.normalizeDate(basla.add(Duration(days: i))),
+    ];
+  }
+
+  /// Ekrandaki gün (ajandada hafta) yüklenemediyse mesajı. Ajandada bazı
+  /// günler geldiyse liste gösterilir, eksik için [_haftayiYukle] uyarır.
+  String? _gorunenHata() {
+    if (!_ajandaGorunumu) {
+      return _hataliGunler[TimeUtils.normalizeDate(_selectedDay)];
+    }
+    if (_haftaDersleri().isNotEmpty) return null;
+    return _haftaGunleri().map((g) => _hataliGunler[g]).nonNulls.firstOrNull;
   }
 
   Future<void> _forceRefresh() async {
     HapticFeedback.lightImpact();
-    final day = TimeUtils.normalizeDate(_selectedDay);
-    _yuklenenGunler.remove(day);
-    _gunlukDersler.remove(day);
-    _gunlukDersSayilari.remove(day);
+    // Ajanda haftanın tamamını gösterir; yalnız seçili günü tazelemek
+    // yüklenemeyen öteki günleri boş bırakıyordu.
+    final gunler = _ajandaGorunumu
+        ? _haftaGunleri()
+        : [TimeUtils.normalizeDate(_selectedDay)];
+    for (final day in gunler) {
+      _yuklenenGunler.remove(day);
+      _gunlukDersler.remove(day);
+      _gunlukDersSayilari.remove(day);
+    }
+    if (_ajandaGorunumu) return _haftayiYukle();
     setState(() => _isLoading = true);
-    await _loadDay(day);
-    setState(() => _isLoading = false);
+    await _loadDay(gunler.single);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   /* ------------------------------- Handlers ------------------------------- */
@@ -159,23 +197,24 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
   /// Ajanda haftanın tamamını gösterir; ızgara gün gün yüklerken bu yedi günü
   /// birden ister.
   Future<void> _haftayiYukle() async {
-    final basla = TimeUtils.getWeekStart(_focusedDay);
+    final gunler = _haftaGunleri();
     setState(() => _isLoading = true);
-    for (var i = 0; i < 7; i++) {
-      await _loadDay(TimeUtils.normalizeDate(basla.add(Duration(days: i))));
+    for (final gun in gunler) {
+      await _loadDay(gun);
     }
-    if (mounted) setState(() => _isLoading = false);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    // Gün başına ayrı mesaj çıkmasın; liste doluysa eksik gün bir kez söylenir.
+    if (_haftaDersleri().isNotEmpty && gunler.any(_hataliGunler.containsKey)) {
+      ShowMessage.error(
+          context, 'Bazı günler yüklenemedi. Yenile düğmesine dokun.');
+    }
   }
 
   List<EtkinlikModel> _haftaDersleri() {
-    final basla = TimeUtils.getWeekStart(_focusedDay);
-    final liste = <EtkinlikModel>[];
-    for (var i = 0; i < 7; i++) {
-      liste.addAll(_gunlukDersler[
-              TimeUtils.normalizeDate(basla.add(Duration(days: i)))] ??
-          const []);
-    }
-    return liste;
+    return [
+      for (final gun in _haftaGunleri()) ...?_gunlukDersler[gun],
+    ];
   }
 
   void _gorunumDegistir() {
@@ -367,6 +406,7 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
   Widget build(BuildContext context) {
     final normalizedDay = TimeUtils.normalizeDate(_selectedDay);
     final selectedDersler = _gunlukDersler[normalizedDay] ?? [];
+    final hata = _gorunenHata();
 
     return Scaffold(
       appBar: AppBar(
@@ -427,23 +467,29 @@ class _AntrenorTakvimPageState extends State<AntrenorTakvimPage> {
           Expanded(
             child: _isLoading
                 ? const LoadingSpinnerWidget(message: 'Yükleniyor...')
-                : _ajandaGorunumu
-                    ? TakvimAjanda(
-                        dersler: _haftaDersleri(),
-                        secilenGun: _selectedDay,
-                        onLessonTap: _onLessonTap,
-                        onLessonLongPress: _dersMenusu,
-                        altSatir: _katilimcilar,
-                        rehberSarici: _rehberSar,
+                : hata != null
+                    ? YuklemeHatasi(
+                        baslik: 'Dersler yüklenemedi',
+                        aciklama: hata,
+                        onTekrar: _forceRefresh,
                       )
-                    : TakvimZamanCizelgesi(
-                        dersler: selectedDersler,
-                        selectedDay: _selectedDay,
-                        onLessonTap: _onLessonTap,
-                        onLessonLongPress: _dersMenusu,
-                        blokYapici: (ders, onTap) => _rehberSar(
-                            ders, LessonBlock(ders: ders, onTap: onTap)),
-                      ),
+                    : _ajandaGorunumu
+                        ? TakvimAjanda(
+                            dersler: _haftaDersleri(),
+                            secilenGun: _selectedDay,
+                            onLessonTap: _onLessonTap,
+                            onLessonLongPress: _dersMenusu,
+                            altSatir: _katilimcilar,
+                            rehberSarici: _rehberSar,
+                          )
+                        : TakvimZamanCizelgesi(
+                            dersler: selectedDersler,
+                            selectedDay: _selectedDay,
+                            onLessonTap: _onLessonTap,
+                            onLessonLongPress: _dersMenusu,
+                            blokYapici: (ders, onTap) => _rehberSar(
+                                ders, LessonBlock(ders: ders, onTap: onTap)),
+                          ),
           ),
         ],
       ),

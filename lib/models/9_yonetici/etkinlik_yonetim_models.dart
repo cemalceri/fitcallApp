@@ -6,6 +6,7 @@
 // Tarih alanları parseApiTarih ile okunur (bkz. lib/common/tarih_util.dart);
 // gönderimde formatApiTarih kullanılır.
 
+import 'package:fitcall/common/arama.dart';
 import 'package:fitcall/common/tarih_util.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -136,11 +137,11 @@ class SecenekUye {
 
   /// Arama kutusu için: ad, üye no ve telefon üzerinden eşleşme.
   bool eslesiyorMu(String sorgu) {
-    final q = sorgu.trim().toLowerCase();
+    final q = aramaAnahtari(sorgu);
     if (q.isEmpty) return true;
-    return adSoyad.toLowerCase().contains(q) ||
-        (uyeNo ?? '').toLowerCase().contains(q) ||
-        telefon.toLowerCase().contains(q);
+    return aramaAnahtari(adSoyad).contains(q) ||
+        aramaAnahtari(uyeNo ?? '').contains(q) ||
+        telefon.contains(q);
   }
 }
 

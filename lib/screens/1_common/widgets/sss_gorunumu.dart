@@ -12,6 +12,7 @@
 // çizer. Arama + bölüm çipi filtresi, açılır kart animasyonu ve iletişim kartı
 // tek yerde.
 
+import 'package:fitcall/common/arama.dart';
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/screens/1_common/widgets/sss_arama.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +109,7 @@ class _SssGorunumuState extends State<SssGorunumu> {
 
   /// Arama ve bölüm çipi birlikte uygulanır; sonuç bölüm bölüm döner.
   List<SssBolum> get _sonuclar {
-    final q = _sorgu.trim().toLowerCase();
+    final q = aramaAnahtari(_sorgu);
     final liste = <SssBolum>[];
     for (final bolum in widget.bolumler) {
       if (_seciliBolum != null && bolum.baslik != _seciliBolum) continue;
@@ -116,8 +117,8 @@ class _SssGorunumuState extends State<SssGorunumu> {
           ? bolum.sorular
           : bolum.sorular
               .where((s) =>
-                  s.soru.toLowerCase().contains(q) ||
-                  s.cevap.toLowerCase().contains(q))
+                  aramaAnahtari(s.soru).contains(q) ||
+                  aramaAnahtari(s.cevap).contains(q))
               .toList();
       if (sorular.isNotEmpty) {
         liste.add(SssBolum(

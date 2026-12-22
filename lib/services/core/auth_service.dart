@@ -245,9 +245,19 @@ class AuthService {
     AktifIsletme.temizle();
     // Doğum günü ikonu hesabın üyelerine bağlı; çıkışta tarihe göre kalır.
     unawaited(UygulamaIkonuServisi.guncelle());
-    disposeFCMTokenListener();
+    // Token silinince sunucudaki cihaz kaydı geçersiz kalır ve bu telefona
+    // eski hesabın bildirimi düşmez. Ekranı bekletmez; hemen yeniden giriş
+    // yapılırsa cihaz kaydı silmenin bitmesini bekler. Token dinleyicisi
+    // açık kalır: oturum yokken kendisi bir şey göndermiyor, kapatılırsa
+    // yeniden girişte onu açan kimse yok.
+    unawaited(fcmTokeniniSil());
     if (context.mounted) {
-      Navigator.pushReplacementNamed(context, routeEnums[SayfaAdi.login]!);
+      // Yığının tamamı boşaltılır: yalnız üstteki sayfa değişirse geri tuşu
+      // önceki kullanıcının açık ekranlarına dönüyor.
+      Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+        routeEnums[SayfaAdi.login]!,
+        (_) => false,
+      );
     }
   }
 }

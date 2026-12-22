@@ -7,6 +7,7 @@
 // hakkından). Borç tutarı ofisin gördüğü tek para alanı — kullanıcı kararıyla
 // (2026-10-12).
 
+import 'package:fitcall/common/dekont_dosya_util.dart';
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/models/10_ofis/ofis_ders_yonetimi_models.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
@@ -213,7 +214,8 @@ class _PlanDisiKararFormuState extends State<PlanDisiKararFormu> {
       // Telafi her zaman kişinin kendi hakkından: ödeyen gönderilmez.
       hedefUyeId: _karar == 'TELAFI' ? null : _hedefUyeId,
       uyeUrunId: _karar == 'PAKET' ? _paketId : null,
-      tutar: _karar == 'BORC' ? _tutar.text.trim().replaceAll(',', '.') : null,
+      // "1.500" binlik noktadır; ham metin sunucuda 1,50 ₺ olarak okunuyordu.
+      tutar: _karar == 'BORC' ? tutarCoz(_tutar.text)?.toString() : null,
     ));
   }
 
@@ -330,10 +332,11 @@ class _PlanDisiKararFormuState extends State<PlanDisiKararFormu> {
                   suffixText: '₺',
                 ),
                 validator: (v) {
-                  final t = double.tryParse((v ?? '').replaceAll(',', '.'));
-                  return (t == null || t <= 0)
-                      ? 'Geçerli bir tutar girin.'
-                      : null;
+                  // Geçersiz metin NaN döner; NaN > 0 de yanlıştır.
+                  final t = tutarCoz(v ?? '');
+                  return (t != null && t > 0)
+                      ? null
+                      : 'Geçerli bir tutar girin.';
                 },
               ),
             ),

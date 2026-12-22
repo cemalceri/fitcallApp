@@ -5,9 +5,8 @@ import 'package:fitcall/models/8_urun/uye_urun_model.dart';
 import 'package:fitcall/screens/2_uye/widgets/uye_urun_list_view.dart';
 import 'package:fitcall/services/urun/urun_api_service.dart';
 import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:fitcall/services/api_exception.dart';
-import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 
 class UyeUrunListPage extends StatefulWidget {
   const UyeUrunListPage({super.key});
@@ -25,22 +24,20 @@ class _UyeUrunListPageState extends State<UyeUrunListPage> {
     _future = _fetchUrunler();
   }
 
-  Future<List<UyeUrunModel>> _fetchUrunler() async {
-    try {
-      final res = await UyeUrunApiService.fetchUrunList();
-      return res.data ?? [];
-    } on ApiException catch (e) {
-      if (mounted) {
-        ShowMessage.error(context, e.message);
-      }
-      return [];
-    }
-  }
+  /// Hata yutulmaz: boş liste "paketin yok" demek, FutureBuilder ayrı çizer.
+  Future<List<UyeUrunModel>> _fetchUrunler() async =>
+      (await UyeUrunApiService.fetchUrunList()).data ?? [];
 
   Future<void> _refresh() async {
     final f = _fetchUrunler();
-    setState(() => _future = f);
-    await f;
+    setState(() {
+      _future = f;
+    });
+    try {
+      await f;
+    } catch (_) {
+      // Hata görünümünü FutureBuilder çizer.
+    }
   }
 
   @override
@@ -69,7 +66,11 @@ class _UyeUrunListPageState extends State<UyeUrunListPage> {
             if (snap.connectionState == ConnectionState.waiting) {
               return const IskeletListe();
             } else if (snap.hasError) {
-              return _buildHata(context, '${snap.error}');
+              return YuklemeHatasi(
+                baslik: 'Bilgiler alınamadı',
+                aciklama: YuklemeHatasi.mesaj(snap.error),
+                onTekrar: _refresh,
+              );
             }
 
             final list = snap.data ?? const <UyeUrunModel>[];
@@ -79,32 +80,6 @@ class _UyeUrunListPageState extends State<UyeUrunListPage> {
           },
         ),
       ),
-    );
-  }
-
-  Widget _buildHata(BuildContext context, String mesaj) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return ListView(
-      children: [
-        const SizedBox(height: 80),
-        Icon(Icons.error_outline_rounded,
-            size: 56, color: colorScheme.error.withValues(alpha: 0.7)),
-        const SizedBox(height: 12),
-        Center(
-          child: Text('Bilgiler alınamadı',
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurface)),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: Text(mesaj,
-              style:
-                  TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
-              textAlign: TextAlign.center),
-        ),
-      ],
     );
   }
 }

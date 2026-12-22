@@ -34,8 +34,11 @@ class _SifreDegistirPageState extends State<SifreDegistirPage> {
   }
 
   String? _validateNew(String? v) {
-    final s = (v ?? '').trim();
-    if (s.isEmpty) return 'Yeni şifre zorunludur.';
+    final s = v ?? '';
+    if (s.trim().isEmpty) return 'Yeni şifre zorunludur.';
+    // Giriş ekranı ve sunucu şifreyi kırpmıyor; klavyenin sona eklediği boşluk
+    // burada fark edilmezse kullanıcı yeni şifresiyle giremez.
+    if (s != s.trim()) return 'Başında ya da sonunda boşluk olmasın.';
     if (s.length < 8) return 'En az 8 karakter olmalı.';
     if (!RegExp(r'[A-Za-z]').hasMatch(s) || !RegExp(r'[0-9]').hasMatch(s)) {
       return 'Harf ve rakam içermeli.';
@@ -60,8 +63,8 @@ class _SifreDegistirPageState extends State<SifreDegistirPage> {
     setState(() => _isSubmitting = true);
     try {
       final res = await UyeApiService.kullaniciSifreDegistir(
-        eskiSifre: _eskiCtrl.text.trim(),
-        yeniSifre: _yeniCtrl.text.trim(),
+        eskiSifre: _eskiCtrl.text,
+        yeniSifre: _yeniCtrl.text,
       );
 
       ShowMessage.success(

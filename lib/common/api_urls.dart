@@ -21,7 +21,6 @@ String uyeKullaniciSil = "$baseUrl/uyeKullaniciSil";
 // =================== ÜYE ===================
 String getUyeDersProgramiUrl = "$baseUrl/getUyeDersProgrami";
 String getUyeUrunList = "$baseUrl/getUyeUrunList";
-String getHaftalikDersBilgilerim = "$baseUrl/getHaftalikDersBilgilerim";
 String getTelafiDersBilgileriUrl = "$baseUrl/getTelafiDersBilgileri";
 String getAktifUyeListesiUrl = "$baseUrl/getAktifUyeListesi";
 String getUyeHomeOzetUrl = "$baseUrl/getUyeHomeOzet";

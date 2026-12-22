@@ -6,6 +6,7 @@
 // yeri backend'deki ortak servis; buradaki kontroller sadece kullanıcıyı erken
 // uyarmak için.
 
+import 'package:fitcall/common/dekont_dosya_util.dart';
 import 'package:fitcall/models/9_yonetici/etkinlik_yonetim_models.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_hedefi.dart';
@@ -256,6 +257,12 @@ class _EtkinlikFormSheetState extends State<EtkinlikFormSheet> {
       setState(() => _hata = 'Saatler 30 dakikanın katları olmalı.');
       return;
     }
+    // "1.500" binlik noktadır; ham metin 1,50 ₺ olarak kaydediliyordu.
+    final ucret = tutarCoz(_ucretCtrl.text) ?? 0;
+    if (!(ucret >= 0)) {
+      setState(() => _hata = 'Ekstra ücret geçerli bir tutar olmalı.');
+      return;
+    }
 
     Navigator.pop(
       context,
@@ -270,7 +277,7 @@ class _EtkinlikFormSheetState extends State<EtkinlikFormSheet> {
         seviye: _seviye!,
         antrenorKatsayisi:
             _katsayiCtrl.text.trim().isEmpty ? '1.0' : _katsayiCtrl.text.trim(),
-        ucret: _ucretCtrl.text.trim().isEmpty ? '0' : _ucretCtrl.text.trim(),
+        ucret: ucret.toString(),
         aciklama: _aciklamaCtrl.text.trim(),
         uyeIdler: _uyeIdler,
         talepId: widget.talep?.id,

@@ -33,6 +33,10 @@ class _AntrenorlerPageState extends State<AntrenorlerPage> {
   String? _errorMessage;
   String _filtre = 'aktif';
 
+  /// Her yüklemede artar; süzgeç hızlı değişince geç gelen eski yanıt
+  /// yenisinin üstüne yazmasın.
+  int _istekNo = 0;
+
   @override
   void initState() {
     super.initState();
@@ -40,6 +44,7 @@ class _AntrenorlerPageState extends State<AntrenorlerPage> {
   }
 
   Future<void> _loadData() async {
+    final no = ++_istekNo;
     setState(() {
       _loading = true;
       _errorMessage = null;
@@ -47,21 +52,21 @@ class _AntrenorlerPageState extends State<AntrenorlerPage> {
 
     try {
       final result = await YoneticiApiService.getAntrenorler(filtre: _filtre);
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _data = result.data;
           _loading = false;
         });
       }
     } on ApiException catch (e) {
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _errorMessage = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && no == _istekNo) {
         setState(() {
           _errorMessage = 'Veriler yüklenirken bir hata oluştu.';
           _loading = false;

@@ -96,7 +96,13 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
     return _t.sureDk;
   }
 
+  /// Her istekte artar: hoca ya da süre hızlı değişince geç gelen eski yanıt
+  /// (başka hocanın saatleri) yenisinin üstüne yazmasın.
+  int _haritaNo = 0;
+  int _secenekNo = 0;
+
   Future<void> _haritaYukle() async {
+    final no = ++_haritaNo;
     setState(() {
       _harita = null;
       _haritaHata = null;
@@ -109,7 +115,7 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
         antrenorId: _t.antrenorId,
         hafta: _hafta ?? _t.baslangic,
       );
-      if (!mounted) return;
+      if (!mounted || no != _haritaNo) return;
       setState(() {
         _harita = h;
         _hafta = h.haftaBaslangic;
@@ -122,9 +128,11 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
         }
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _haritaHata = e.message);
+      if (mounted && no == _haritaNo) setState(() => _haritaHata = e.message);
     } catch (_) {
-      if (mounted) setState(() => _haritaHata = 'Harita alınamadı.');
+      if (mounted && no == _haritaNo) {
+        setState(() => _haritaHata = 'Harita alınamadı.');
+      }
     }
   }
 
@@ -142,6 +150,7 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
   }
 
   Future<void> _secenekYukle() async {
+    final no = ++_secenekNo;
     setState(() {
       _secenekler = null;
       _secenekHata = null;
@@ -154,7 +163,7 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
         sureDk: _sureDk,
         degistirilenTalepId: _t.degistirilenTalepId,
       );
-      if (!mounted) return;
+      if (!mounted || no != _secenekNo) return;
       setState(() {
         _secenekler = s;
         if (_t.antrenorId != null &&
@@ -166,9 +175,13 @@ class _UyeTalepPageState extends State<UyeTalepPage> {
         }
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _secenekHata = e.message);
+      if (mounted && no == _secenekNo) {
+        setState(() => _secenekHata = e.message);
+      }
     } catch (_) {
-      if (mounted) setState(() => _secenekHata = 'Seçenekler alınamadı.');
+      if (mounted && no == _secenekNo) {
+        setState(() => _secenekHata = 'Seçenekler alınamadı.');
+      }
     }
   }
 

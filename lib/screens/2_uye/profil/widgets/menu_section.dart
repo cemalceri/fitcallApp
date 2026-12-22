@@ -105,8 +105,11 @@ class MenuSection extends StatelessWidget {
                       'Tenis Geçmişi', uye.tenisGecmisiVarMi ?? 'Belirtilmedi'),
                   _DetailItem(
                       'Program Tercihi', uye.programTercihi ?? 'Belirtilmedi'),
-                  _DetailItem('Sorumlu Hoca',
-                      uye.sorumluHoca?.toString() ?? 'Belirtilmedi'),
+                  // Hoca atanmış ama adı gelmediyse (eski kayıt ya da eski
+                  // sunucu) satır çizilmez: yalnız kayıt numarası biliniyor.
+                  if (uye.sorumluHocaAdi != null || uye.sorumluHoca == null)
+                    _DetailItem(
+                        'Sorumlu Hoca', uye.sorumluHocaAdi ?? 'Belirtilmedi'),
                 ],
               ),
             ),

@@ -158,6 +158,7 @@ import 'package:fitcall/screens/3_antrenor/takvim/widgets/lesson_block.dart'
     as antrenor_blok;
 import 'package:fitcall/screens/1_common/takvim/hafta_gun_secici.dart';
 import 'package:fitcall/screens/1_common/takvim/takvim_ajanda.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:fitcall/screens/1_common/takvim/takvim_zaman_cizelgesi.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/lesson_block.dart'
     as uye_blok;
@@ -3076,6 +3077,15 @@ void main() {
       );
     });
 
+    tasmaTesti(
+      'YuklemeHatasi',
+      () => YuklemeHatasi(
+        baslik: 'Eksik yoklamalar alınamadı',
+        aciklama: 'Yoklama bu liste olmadan kaydedilemez. '
+            'Bağlantını kontrol edip tekrar dene.',
+        onTekrar: () {},
+      ),
+    );
     tasmaTesti(
       'TakvimAjanda (boş)',
       () => TakvimAjanda(dersler: const [], onLessonTap: (_) {}),

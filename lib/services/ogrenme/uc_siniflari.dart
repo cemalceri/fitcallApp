@@ -35,7 +35,6 @@ const Set<String> okumaUclari = {
   'getDersOnayBilgisi',
   'getDersTumDegerlendirmeler',
   'getDuyuruDetay',
-  'getHaftalikDersBilgilerim',
   'getirEventAktif',
   'getirUyeQrDurumu',
   'getMobilConfigs',

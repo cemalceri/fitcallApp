@@ -9,10 +9,9 @@ import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_butonu.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_gorevi.dart';
 import 'package:fitcall/screens/1_common/ogrenme/ogrenme_hedefi.dart';
-import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
-import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/etkinlik/ders_teyit_service.dart';
 import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -33,20 +32,21 @@ class _TeyitBekleyenlerPageState extends State<TeyitBekleyenlerPage> {
     _future = _fetch();
   }
 
-  Future<List<TeyitBekleyenDers>> _fetch() async {
-    try {
-      final res = await DersTeyitService.getTeyitBekleyenler();
-      return res.data ?? [];
-    } on ApiException catch (e) {
-      if (mounted) ShowMessage.error(context, e.message);
-      return [];
-    }
-  }
+  /// Hata yutulmaz: boş liste "bekleyen yok" demek, FutureBuilder ayrı çizer.
+  Future<List<TeyitBekleyenDers>> _fetch() async =>
+      (await DersTeyitService.getTeyitBekleyenler()).data ?? [];
 
   Future<void> _refresh() async {
+    if (!mounted) return;
     final f = _fetch();
-    setState(() => _future = f);
-    await f;
+    setState(() {
+      _future = f;
+    });
+    try {
+      await f;
+    } catch (_) {
+      // Hata görünümünü FutureBuilder çizer.
+    }
   }
 
   void _acDersTeyit(TeyitBekleyenDers d) {
@@ -83,6 +83,13 @@ class _TeyitBekleyenlerPageState extends State<TeyitBekleyenlerPage> {
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) {
               return const IskeletListe();
+            }
+            if (snap.hasError) {
+              return YuklemeHatasi(
+                baslik: 'Dersler alınamadı',
+                aciklama: YuklemeHatasi.mesaj(snap.error),
+                onTekrar: _refresh,
+              );
             }
             final list = snap.data ?? const <TeyitBekleyenDers>[];
             return TeyitBekleyenListesi(dersler: list, onTap: _acDersTeyit);

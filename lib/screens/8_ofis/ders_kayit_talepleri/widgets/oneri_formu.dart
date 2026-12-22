@@ -8,6 +8,7 @@
 //                       saati ve tek derste ürün seçilir; başka değişiklik öneri ister.
 // Sunucu her şeyi yeniden doğrular; burada yalnız form var.
 
+import 'package:fitcall/common/dekont_dosya_util.dart';
 import 'package:fitcall/common/tema.dart';
 import 'package:fitcall/models/10_ofis/ofis_uye_talep_models.dart';
 import 'package:fitcall/screens/1_common/ogrenme/hedefler.dart';
@@ -77,6 +78,7 @@ class _OneriFormuSheetState extends State<OneriFormuSheet> {
   bool _uyeTel = false;
   bool _yukleniyor = false;
   String? _hata;
+  String? _ekstraHata;
 
   OfisUyeTalep get _t => widget.detay.talep;
 
@@ -153,6 +155,12 @@ class _OneriFormuSheetState extends State<OneriFormuSheet> {
       setState(() => _hata = 'Hoca seç.');
       return;
     }
+    // "1.500" binlik noktadır; ham metin sunucuda 1,50 ₺ olarak okunuyordu.
+    final ekstra = tutarCoz(_ekstra.text);
+    if (ekstra != null && !(ekstra >= 0)) {
+      setState(() => _ekstraHata = 'Geçerli bir tutar yaz.');
+      return;
+    }
     Navigator.pop(
       context,
       OneriIstegi(
@@ -162,7 +170,7 @@ class _OneriFormuSheetState extends State<OneriFormuSheet> {
         kortId: _kort!,
         kisiSayisi: _t.tur == 'KORT' ? _kisi : null,
         urunId: _urun,
-        ekstraUcret: _ekstra.text.trim().isEmpty ? null : _ekstra.text.trim(),
+        ekstraUcret: ekstra?.toString(),
         notu: notu,
         hocaOnayladi: _hocaOnay,
         uyeTelefondaOnayladi: _uyeTel,
@@ -346,10 +354,11 @@ class _OneriFormuSheetState extends State<OneriFormuSheet> {
               controller: _ekstra,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Ekstra ücret (isteğe bağlı, kişi başı)',
+                errorText: _ekstraHata,
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],

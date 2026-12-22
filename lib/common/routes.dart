@@ -302,8 +302,10 @@ Route<dynamic>? myRouteGenerator(RouteSettings settings) {
           }
           if (snapshot.hasError || (snapshot.data == false)) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.pushReplacementNamed(
-                  context, routeEnums[SayfaAdi.login]!);
+              if (!context.mounted) return;
+              // Alttaki sayfalar da kalkar; geri tuşu oturumsuz ekrana dönmesin.
+              Navigator.pushNamedAndRemoveUntil(
+                  context, routeEnums[SayfaAdi.login]!, (_) => false);
             });
             return const Scaffold();
           }

@@ -7,6 +7,7 @@ import 'package:fitcall/screens/1_common/ogrenme/ogrenme_gorevi.dart';
 import 'package:fitcall/models/6_muhasebe/muhasebe_ozet_model.dart';
 import 'package:fitcall/models/6_muhasebe/para_hareket_model.dart';
 import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/muhasebe/muhasebe_service.dart';
 import 'package:fitcall/services/muhasebe/para_hareket_service.dart';
@@ -57,6 +58,10 @@ class _MuhasebePageState extends State<MuhasebePage> {
   /// Her yenilemede artar; uçuşta kalan eski isteklerin listeye yazmasını engeller
   int _nesil = 0;
 
+  /// Bakiye özeti alınamadıysa mesajı. Bakiye bilinmediğinden kart çizilmez;
+  /// 0 ₺ ile çizilince borçlu üye "Borcunuz yok" görüyordu.
+  String? _ozetHatasi;
+
   /// Bir dönem çekilemediğinde sayfalama durur, kullanıcıya tekrar dene sunulur
   bool _yuklemeHatasi = false;
 
@@ -92,6 +97,7 @@ class _MuhasebePageState extends State<MuhasebePage> {
       _donemler = [];
       _sonrakiDonem = 0;
       _kalanBakiye = 0;
+      _ozetHatasi = null;
       _yuklemeHatasi = false;
     });
 
@@ -104,10 +110,9 @@ class _MuhasebePageState extends State<MuhasebePage> {
       _kalanBakiye = ozetler.isEmpty ? 0 : ozetler.first.kapanisBakiyesi;
       // Hiç hareketi olmayan aylar için istek atmaya gerek yok
       _donemler = ozetler.where((o) => o.borc != 0 || o.odeme != 0).toList();
-    } on ApiException catch (e) {
-      if (mounted) ShowMessage.error(context, e.message);
     } catch (e) {
-      if (mounted) ShowMessage.error(context, 'Beklenmeyen bir hata: $e');
+      // Uçuşta kalan eski isteğin hatası yeni yüklemeyi bozmasın.
+      if (nesil == _nesil) _ozetHatasi = YuklemeHatasi.mesaj(e);
     }
 
     if (!mounted || nesil != _nesil) return;
@@ -178,7 +183,7 @@ class _MuhasebePageState extends State<MuhasebePage> {
       context,
       routeEnums[SayfaAdi.havaleEft]!,
       arguments: {
-        'kalanBakiye': _kalanBakiye,
+        if (_ozetHatasi == null) 'kalanBakiye': _kalanBakiye,
         if (dekontlar) 'sekme': 'dekontlar',
       },
     );
@@ -208,7 +213,8 @@ class _MuhasebePageState extends State<MuhasebePage> {
         child: Column(
           children: [
             _buildAppBar(colorScheme),
-            if (!_ilkYukleme) _buildBakiyeKarti(colorScheme),
+            if (!_ilkYukleme && _ozetHatasi == null)
+              _buildBakiyeKarti(colorScheme),
             if (!_ilkYukleme && _bekleyenDekont > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -220,6 +226,12 @@ class _MuhasebePageState extends State<MuhasebePage> {
             Expanded(
               child: _ilkYukleme
                   ? _buildLoadingState()
+                  : _ozetHatasi != null
+                      ? YuklemeHatasi(
+                          baslik: 'Hesap özeti yüklenemedi',
+                          aciklama: _ozetHatasi!,
+                          onTekrar: _verileriYukle,
+                        )
                   : _hareketler.isEmpty && _tumHareketlerYuklendi
                       ? _buildEmptyState(colorScheme)
                       : _buildHareketListesi(colorScheme),

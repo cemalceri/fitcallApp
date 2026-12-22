@@ -1,5 +1,7 @@
 // lib/models/2_uye/basit_uye_model.dart
 
+import 'package:fitcall/common/arama.dart';
+
 class BasitUyeModel {
   final int id;
   final String adSoyad;
@@ -25,8 +27,8 @@ class BasitUyeModel {
   /// Arama için: "ahmet yılmaz", "555", "5551234567" hepsi eşleşsin
   bool matches(String query) {
     if (query.isEmpty) return true;
-    final q = query.toLowerCase().replaceAll(' ', '');
-    final hedef = ('$adSoyad$telefon$uyeNo').toLowerCase().replaceAll(' ', '');
+    final q = aramaAnahtari(query).replaceAll(' ', '');
+    final hedef = aramaAnahtari('$adSoyad$telefon$uyeNo').replaceAll(' ', '');
     return hedef.contains(q);
   }
 }

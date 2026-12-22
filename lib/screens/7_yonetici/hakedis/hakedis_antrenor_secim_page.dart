@@ -11,6 +11,7 @@
 // Antrenörler sekmesinden bir antrenöre dokunulduğunda bu adım atlanır,
 // doğrudan ay panosu açılır (o zaman içinde bulunulan aydan başlar).
 
+import 'package:fitcall/common/arama.dart';
 import 'package:fitcall/models/1_common/hakedis_models.dart';
 import 'package:fitcall/screens/1_common/hakedis/hakedis_ay_panosu_page.dart';
 import 'package:fitcall/screens/1_common/hakedis/hakedis_veri_kaynagi.dart';
@@ -45,6 +46,10 @@ class _HakedisAntrenorSecimPageState extends State<HakedisAntrenorSecimPage> {
   /// için varsayılan seçim ilk yüklemede kesinleşir.
   int? _seciliAy;
 
+  /// Her yüklemede artar; süzgeç hızlı değişince geç gelen eski yanıt
+  /// yenisinin üstüne yazmasın.
+  int _istekNo = 0;
+
   @override
   void initState() {
     super.initState();
@@ -52,13 +57,14 @@ class _HakedisAntrenorSecimPageState extends State<HakedisAntrenorSecimPage> {
   }
 
   Future<void> _yukle() async {
+    final no = ++_istekNo;
     setState(() {
       _yukleniyor = true;
       _hata = null;
     });
     try {
       final sonuc = await YoneticiHakedisService.antrenorler(filtre: _filtre);
-      if (!mounted) return;
+      if (!mounted || no != _istekNo) return;
       final gelen = sonuc.data;
       setState(() {
         _veri = gelen;
@@ -72,13 +78,13 @@ class _HakedisAntrenorSecimPageState extends State<HakedisAntrenorSecimPage> {
         _yukleniyor = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || no != _istekNo) return;
       setState(() {
         _hata = e.message;
         _yukleniyor = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || no != _istekNo) return;
       setState(() {
         _hata = 'Veriler yüklenirken bir hata oluştu.';
         _yukleniyor = false;
@@ -94,10 +100,10 @@ class _HakedisAntrenorSecimPageState extends State<HakedisAntrenorSecimPage> {
 
   List<HakedisAntrenorOzeti> get _suzulmus {
     final tumu = _veri?.antrenorler ?? const <HakedisAntrenorOzeti>[];
-    final anahtar = _arama.trim().toLowerCase();
+    final anahtar = aramaAnahtari(_arama);
     if (anahtar.isEmpty) return tumu;
     return tumu
-        .where((a) => a.adSoyad.toLowerCase().contains(anahtar))
+        .where((a) => aramaAnahtari(a.adSoyad).contains(anahtar))
         .toList();
   }
 

@@ -7,10 +7,10 @@ import 'package:fitcall/screens/1_common/ogrenme/ogrenme_butonu.dart';
 import 'package:fitcall/models/5_etkinlik/etkinlik_model.dart';
 import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 import 'package:fitcall/screens/1_common/widgets/spinner_widgets.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:fitcall/screens/3_antrenor/eksik_yoklama/widgets/eksik_yoklama_listesi.dart';
 import 'package:fitcall/screens/3_antrenor/takvim/widgets/lesson_approval_dialog.dart';
 import 'package:fitcall/services/antrenor/antrenor_api_service.dart';
-import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/storage_service.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +25,9 @@ class AntrenorEksikYoklamaPage extends StatefulWidget {
 class _AntrenorEksikYoklamaPageState extends State<AntrenorEksikYoklamaPage> {
   List<EtkinlikModel> _dersler = [];
   bool _isLoading = true;
+
+  /// Son yükleme başarısızsa mesajı; liste boşken "eksik yok" yerine çizilir.
+  String? _hata;
   int _userId = 0;
 
   @override
@@ -39,7 +42,12 @@ class _AntrenorEksikYoklamaPageState extends State<AntrenorEksikYoklamaPage> {
   }
 
   Future<void> _yukle() async {
-    if (mounted) setState(() => _isLoading = true);
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _hata = null;
+      });
+    }
     try {
       final res = await AntrenorApiService.getAntrenorEksikYoklamalar();
       if (!mounted) return;
@@ -50,14 +58,14 @@ class _AntrenorEksikYoklamaPageState extends State<AntrenorEksikYoklamaPage> {
         _dersler = (res.data ?? []).where((d) => !d.iptalMi).toList();
         _isLoading = false;
       });
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ShowMessage.error(context, e.message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
-      ShowMessage.error(context, 'Eksik yoklamalar alınamadı');
+      setState(() {
+        _isLoading = false;
+        _hata = YuklemeHatasi.mesaj(e);
+      });
+      // Eldeki liste duruyorsa yenilemenin başarısız olduğu söylenir.
+      if (_dersler.isNotEmpty) ShowMessage.error(context, _hata!);
     }
   }
 
@@ -94,12 +102,18 @@ class _AntrenorEksikYoklamaPageState extends State<AntrenorEksikYoklamaPage> {
           ? const LoadingSpinnerWidget(message: 'Yükleniyor...')
           : RefreshIndicator(
               onRefresh: _yukle,
-              child: _dersler.isEmpty
-                  ? _bosDurum(theme)
-                  : EksikYoklamaListesi(
+              child: _dersler.isNotEmpty
+                  ? EksikYoklamaListesi(
                       dersler: _dersler,
                       onDersTap: _dersTap,
-                    ),
+                    )
+                  : _hata != null
+                      ? YuklemeHatasi(
+                          baslik: 'Eksik yoklamalar alınamadı',
+                          aciklama: _hata!,
+                          onTekrar: _yukle,
+                        )
+                      : _bosDurum(theme),
             ),
     );
   }

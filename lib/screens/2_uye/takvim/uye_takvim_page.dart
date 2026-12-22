@@ -11,6 +11,7 @@ import 'package:fitcall/screens/1_common/ogrenme/ogrenme_hedefi.dart';
 import 'package:fitcall/screens/1_common/widgets/kabuk_menusu.dart';
 import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 import 'package:fitcall/screens/1_common/widgets/spinner_widgets.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/ders_degerlendirme_popup.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/ders_detay_popup.dart';
 import 'package:fitcall/screens/1_common/takvim/hafta_gun_secici.dart';
@@ -18,7 +19,6 @@ import 'package:fitcall/screens/1_common/takvim/takvim_ajanda.dart';
 import 'package:fitcall/screens/1_common/takvim/takvim_zaman_cizelgesi.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/lesson_block.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/takvim_constants.dart';
-import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/storage_service.dart';
 import 'package:fitcall/services/etkinlik/takvim_service.dart';
 import 'package:fitcall/common/tema.dart';
@@ -37,6 +37,13 @@ class _DersListesiPageState extends State<DersListesiPage>
   // Veri
   final List<EtkinlikModel> _tumDersler = [];
   final Set<DateTime> _yuklenenHaftalar = {};
+
+  /// Süren hafta istekleri: aynı hafta ikinci kez istenirse süren beklenir.
+  final Map<DateTime, Future<void>> _surenHaftalar = {};
+
+  /// Yüklenemeyen hafta -> mesaj. Hafta yüklenmiş sayılmaz; dönünce tekrar
+  /// istenir, ekranda "ders yok" yerine hata ve "Tekrar dene" çıkar.
+  final Map<DateTime, String> _hataliHaftalar = {};
 
   // Kullanıcı bilgileri
   UyeModel? _currentUye;
@@ -105,11 +112,15 @@ class _DersListesiPageState extends State<DersListesiPage>
     }
   }
 
-  Future<void> _loadWeek(DateTime weekStart) async {
-    final normalizedWeekStart = TimeUtils.normalizeDate(weekStart);
-    if (_yuklenenHaftalar.contains(normalizedWeekStart)) return;
-    _yuklenenHaftalar.add(normalizedWeekStart);
+  Future<void> _loadWeek(DateTime weekStart) {
+    final hafta = TimeUtils.normalizeDate(weekStart);
+    if (_yuklenenHaftalar.contains(hafta)) return Future.value();
+    return _surenHaftalar[hafta] ??= _haftayiIste(hafta).whenComplete(() {
+      _surenHaftalar.remove(hafta);
+    });
+  }
 
+  Future<void> _haftayiIste(DateTime normalizedWeekStart) async {
     final weekEnd = normalizedWeekStart.add(const Duration(days: 7));
 
     try {
@@ -127,10 +138,11 @@ class _DersListesiPageState extends State<DersListesiPage>
           _tumDersler.add(ders);
         }
       }
-    } on ApiException catch (e) {
-      debugPrint('API Hatası: ${e.message}');
+      _yuklenenHaftalar.add(normalizedWeekStart);
+      _hataliHaftalar.remove(normalizedWeekStart);
     } catch (e) {
       debugPrint('Takvim yükleme hatası: $e');
+      _hataliHaftalar[normalizedWeekStart] = YuklemeHatasi.mesaj(e);
     }
   }
 
@@ -283,6 +295,9 @@ class _DersListesiPageState extends State<DersListesiPage>
 
   @override
   Widget build(BuildContext context) {
+    final hata = _hataliHaftalar[
+        TimeUtils.normalizeDate(TimeUtils.getWeekStart(_focusedDay))];
+
     return Scaffold(
       appBar: AppBar(
         // Sekmeyken kabuğun menüsü; itilmiş sayfada AppBar geri okunu koyar.
@@ -325,7 +340,13 @@ class _DersListesiPageState extends State<DersListesiPage>
                   ),
                   if (!_ajandaGorunumu) _buildDayHeader(Theme.of(context)),
                   Expanded(
-                    child: _ajandaGorunumu
+                    child: hata != null
+                        ? YuklemeHatasi(
+                            baslik: 'Dersler yüklenemedi',
+                            aciklama: hata,
+                            onTekrar: _forceReloadCurrentWeek,
+                          )
+                        : _ajandaGorunumu
                         ? TakvimAjanda(
                             dersler: _haftaDersleri,
                             secilenGun: _selectedDay,

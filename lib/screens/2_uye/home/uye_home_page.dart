@@ -22,7 +22,7 @@ import 'package:fitcall/screens/3_antrenor/home/widgets/info_cards_carousel.dart
 import 'package:fitcall/services/api_exception.dart';
 import 'package:fitcall/services/core/duyuru_api_service.dart';
 import 'package:fitcall/services/core/storage_service.dart';
-import 'package:fitcall/services/etkinlik/etkinlik_service.dart';
+import 'package:fitcall/services/etkinlik/takvim_service.dart';
 import 'package:fitcall/services/notification/notification_service.dart';
 import 'package:fitcall/services/uye/uye_api_service.dart';
 import 'package:fitcall/services/uye/uye_odul_service.dart';
@@ -30,6 +30,20 @@ import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
 import 'package:fitcall/screens/1_common/widgets/baslik_bandi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fitcall/common/tarih_util.dart';
+
+/// [an]dan sonra başlayan ilk ders; iptal edilenler sayılmaz (takvim ucu
+/// onları da döndürür).
+@visibleForTesting
+EtkinlikModel? siradakiDers(List<EtkinlikModel> dersler, DateTime an) {
+  EtkinlikModel? ilk;
+  for (final d in dersler) {
+    if (d.iptalMi || !d.baslangicTarihSaat.isAfter(an)) continue;
+    if (ilk == null || d.baslangicTarihSaat.isBefore(ilk.baslangicTarihSaat)) {
+      ilk = d;
+    }
+  }
+  return ilk;
+}
 
 class UyeHomePage extends StatefulWidget {
   const UyeHomePage({super.key});
@@ -160,18 +174,16 @@ class _UyeHomePageState extends State<UyeHomePage> {
     }
   }
 
+  /// Sıradaki ders bugünden ileriye aranır: içinde bulunulan haftaya bakınca
+  /// haftanın son dersinden sonra "yaklaşan ders yok" yazıyordu.
   Future<void> _fetchWeek() async {
     try {
-      final result = await EtkinlikService.getirHaftalikDersBilgilerim();
-      final list = result.data ?? [];
-
-      final now = simdiKulup();
-      final filtered =
-          list.where((e) => e.baslangicTarihSaat.isAfter(now)).toList();
-      final next = filtered.isEmpty
-          ? null
-          : filtered.reduce((a, b) =>
-              a.baslangicTarihSaat.isBefore(b.baslangicTarihSaat) ? a : b);
+      final bugun = bugunKulup();
+      final result = await TakvimService.getUyeDersProramiApi(
+        start: bugun,
+        end: bugun.add(const Duration(days: 30)),
+      );
+      final next = siradakiDers(result.data?.dersler ?? [], simdiKulup());
 
       if (!mounted) return;
       setState(() {

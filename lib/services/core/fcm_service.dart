@@ -19,7 +19,7 @@ StreamSubscription<String>? _tokenRefreshSubscription;
 const int _apnsMaxRetry = 10;
 const Duration _apnsRetryDelay = Duration(seconds: 2);
 
-/// Uygulama başlangıcında bir kez çağrılır (main.dart)
+/// Uygulama başlangıcında bir kez çağrılır (main.dart); çıkışta kapanmaz
 void initFCMTokenListener() {
   if (kIsWeb) return;
 
@@ -55,10 +55,24 @@ void initFCMTokenListener() {
   );
 }
 
-/// Listener'ı temizle (logout veya dispose)
-void disposeFCMTokenListener() {
-  _tokenRefreshSubscription?.cancel();
-  _tokenRefreshSubscription = null;
+/// Süren token silme (çıkış). Yeni girişin cihaz kaydı bunu bekler; yoksa
+/// sunucuya yazılan token arkadan silinebilirdi.
+Future<void>? _tokenSilme;
+
+/// Çıkışta çağrılır: cihazın push token'ını geçersiz kılar. Sunucu geçersiz
+/// token'a gönderemeyince kaydı kendisi kapatır. Ağ yoksa ya da iOS'ta APNs
+/// token'ı henüz gelmediyse silinemez; çıkış yine de sürer.
+Future<void> fcmTokeniniSil() => _tokenSilme = _fcmTokeniniSil();
+
+Future<void> _fcmTokeniniSil() async {
+  if (kIsWeb) return;
+  try {
+    await FirebaseMessaging.instance
+        .deleteToken()
+        .timeout(const Duration(seconds: 10));
+  } catch (_) {
+    // Sessiz geç: oturum kapandı, log ucu da artık token'sız.
+  }
 }
 
 /// Login sonrası çağrılır - Ana FCM kayıt metodu
@@ -75,6 +89,7 @@ Future<void> sendFCMDevice() async {
     // gitmemeli: tokensız giden istek 401 alıp yeni oturumu düşürüyordu.
     final oturumTokeni = await StorageService.getToken();
     final messaging = FirebaseMessaging.instance;
+    await _tokenSilme;
 
     // ═══════════════════════════════════════════════════════════
     // iOS PLATFORM KONTROLÜ

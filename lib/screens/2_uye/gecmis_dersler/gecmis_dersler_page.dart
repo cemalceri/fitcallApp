@@ -9,11 +9,12 @@ import 'package:fitcall/models/5_etkinlik/etkinlik_model.dart';
 import 'package:fitcall/screens/1_common/widgets/show_message_widget.dart';
 import 'package:fitcall/screens/2_uye/gecmis_dersler/widgets/gecmis_dersler_listesi.dart';
 import 'package:fitcall/screens/2_uye/takvim/widgets/ders_degerlendirme_popup.dart';
-import 'package:fitcall/services/api_exception.dart';
+import 'package:fitcall/services/uye/gecmis_ders_arama.dart';
 import 'package:fitcall/services/core/storage_service.dart';
 import 'package:fitcall/services/uye/uye_api_service.dart';
 import 'package:fitcall/screens/1_common/widgets/bos_durum.dart';
 import 'package:fitcall/screens/1_common/widgets/iskelet.dart';
+import 'package:fitcall/screens/1_common/widgets/yukleme_hatasi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:fitcall/common/tarih_util.dart';
@@ -31,6 +32,9 @@ class _GecmisDerslerPageState extends State<GecmisDerslerPage> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _dahaEskiVarMi = true;
+
+  /// Son yükleme başarısızsa mesajı; liste boşken "ders yok" yerine çizilir.
+  String? _hata;
   int _userId = 0;
 
   @override
@@ -45,7 +49,10 @@ class _GecmisDerslerPageState extends State<GecmisDerslerPage> {
   }
 
   Future<void> _yukle() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _hata = null;
+    });
     try {
       final res = await UyeApiService.getGecmisDersler();
       if (!mounted) return;
@@ -57,14 +64,14 @@ class _GecmisDerslerPageState extends State<GecmisDerslerPage> {
         _dahaEskiVarMi = true;
         _isLoading = false;
       });
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ShowMessage.error(context, e.message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
-      ShowMessage.error(context, 'Geçmiş dersler alınamadı');
+      setState(() {
+        _isLoading = false;
+        _hata = YuklemeHatasi.mesaj(e);
+      });
+      // Eldeki liste duruyorsa yenilemenin başarısız olduğu söylenir.
+      if (_dersler.isNotEmpty) ShowMessage.error(context, _hata!);
     }
   }
 
@@ -74,17 +81,20 @@ class _GecmisDerslerPageState extends State<GecmisDerslerPage> {
 
     setState(() => _isLoadingMore = true);
     try {
-      final res = await UyeApiService.getGecmisDersler(
-        baslangic: mevcutBaslangic.subtract(const Duration(days: 30)),
-        bitis: mevcutBaslangic,
+      final sonuc = await dahaEskiDersler(
+        mevcutBaslangic,
+        getir: (bas, bit) async =>
+            (await UyeApiService.getGecmisDersler(baslangic: bas, bitis: bit))
+                .data
+                ?.dersler ??
+            const [],
       );
       if (!mounted) return;
-      final yeniler = res.data?.dersler ?? const <GecmisDersModel>[];
       final mevcutIds = _dersler.map((d) => d.id).toSet();
       setState(() {
-        _dersler.addAll(yeniler.where((d) => !mevcutIds.contains(d.id)));
-        _enEskiBaslangic = res.data?.baslangic;
-        _dahaEskiVarMi = yeniler.isNotEmpty;
+        _dersler.addAll(sonuc.dersler.where((d) => !mevcutIds.contains(d.id)));
+        _enEskiBaslangic = sonuc.baslangic;
+        _dahaEskiVarMi = sonuc.dersler.isNotEmpty;
         _isLoadingMore = false;
       });
     } catch (e) {
@@ -143,13 +153,19 @@ class _GecmisDerslerPageState extends State<GecmisDerslerPage> {
           ? const IskeletListe()
           : RefreshIndicator(
               onRefresh: _yukle,
-              child: _dersler.isEmpty
-                  ? _bosDurum(colorScheme)
-                  : GecmisDerslerListesi(
+              child: _dersler.isNotEmpty
+                  ? GecmisDerslerListesi(
                       dersler: _dersler,
                       onDegerlendir: _degerlendirmeAc,
                       footer: _dahaEskiButonu(colorScheme),
-                    ),
+                    )
+                  : _hata != null
+                      ? YuklemeHatasi(
+                          baslik: 'Geçmiş dersler alınamadı',
+                          aciklama: _hata!,
+                          onTekrar: _yukle,
+                        )
+                      : _bosDurum(colorScheme),
             ),
     );
   }
